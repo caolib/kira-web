@@ -104,7 +104,7 @@ function onBackdropClick(event) {
         <div class="qq-group-info">
           <span class="qq-group-logo"><Qq :size="26" aria-hidden="true" /></span>
           <div class="qq-group-details">
-            <h3>{{ group.label }}</h3>
+            <h3>{{ group.label }}<span v-if="group.full">(已满)</span></h3>
             <div class="qq-group-number"><span>群号</span><input :value="group.number" :aria-label="`${group.label}群号`" readonly @focus="$event.target.select()" @click="$event.target.select()" /></div>
           </div>
         </div>

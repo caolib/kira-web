@@ -7,6 +7,14 @@ const packages = {
   windows: {
     x64: { label: 'Windows x64', order: 0 },
   },
+  linux: {
+    x64: { label: 'Linux x64', order: 0 },
+  },
+}
+
+const nameBuilders = {
+  windows: (data, asset) => `kira-${data.tag}-${data.build_number}-windows-${asset.arch}-setup.exe`,
+  linux: (data, asset) => `kira-${data.version}+${data.build_number}-linux-${asset.arch}.tar.gz`,
 }
 
 export function parseReleaseManifest(data, repoUrl) {
@@ -23,8 +31,8 @@ export function parseReleaseManifest(data, repoUrl) {
     const variant = variants && Object.hasOwn(variants, asset.arch) ? variants[asset.arch] : null
     if (!variant || !Number.isSafeInteger(asset.size) || asset.size <= 0 ||
         typeof asset.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(asset.sha256)) return []
-    const suffix = asset.platform === 'windows' ? `windows-${asset.arch}-setup.exe` : `${asset.arch}.apk`
-    const name = `kira-${data.tag}-${data.build_number}-${suffix}`
+    const buildName = nameBuilders[asset.platform] ?? ((manifest, item) => `kira-${manifest.tag}-${manifest.build_number}-${item.arch}.apk`)
+    const name = buildName(data, asset)
     const url = `${repoUrl}/releases/download/${encodeURIComponent(data.tag)}/${encodeURIComponent(name)}`
     if (asset.name !== name || asset.download_url !== url || seen.has(name)) return []
     seen.add(name)

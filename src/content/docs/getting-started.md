@@ -15,6 +15,7 @@ order: 1
 | Android | 下载 APK。多数较新的手机可选 arm64；其他架构请按设备情况选择。 |
 | iOS | 前往 [iOS 发布页](https://github.com/caolib/kira/releases/tag/ios-build) 下载 IPA。安装包未签名，需自行重签后安装。 |
 | Windows | 选择 Windows 安装包，下载后按提示安装。兼容性及注意事项以对应版本说明为准。 |
+| Linux | 选择 Linux x64 安装包（tar.gz），解压后运行。目前为实验性支持，依赖与兼容性以对应版本说明为准。 |
 
 ## 安装到设备
 

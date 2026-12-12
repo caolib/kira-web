@@ -170,7 +170,7 @@ h2 { font-size: clamp(2rem, 3.15vw, 2.875rem); line-height: 1.4; font-weight: 70
 .download-section { display: grid; grid-template-columns: 1.1fr 1fr; gap: 80px; align-items: center; }
 .download-copy > p:not(.eyebrow) { color: var(--muted); font-size: 0.9375rem; margin-block: 24px 20px; }
 .download-panel { background: var(--surface); padding: 32px; border: 1px solid var(--rule); border-top: 3px solid var(--accent); border-radius: 3px; }
-.platform-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0; border: 0; min-width: 0; }
+.platform-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0; border: 0; min-width: 0; }
 .platform-picker legend { margin-bottom: 14px; font-size: 0.75rem; color: var(--muted); }
 .platform-picker label { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; padding: 13px 8px; border: 1px solid var(--rule); border-radius: 3px; font-size: 0.875rem; cursor: pointer; }
 .platform-picker label.selected { background: var(--sage); color: var(--accent); border-color: var(--accent); }
@@ -328,6 +328,7 @@ h2 { font-size: clamp(2rem, 3.15vw, 2.875rem); line-height: 1.4; font-weight: 70
   .section-space { padding-block: 88px; }
   .novel-spread { gap: 16px; }
   .download-panel { padding: 26px; }
+  .platform-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-top { gap: 20px; }
   .footer-top nav { gap: 16px; }
   .docs-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 40px; }

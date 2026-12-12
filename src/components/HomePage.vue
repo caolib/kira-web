@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, Download, Github, MessageSquare, Monitor, Plus, ShieldCheck, Smartphone, Sparkle, Sparkles, WifiOff } from '@/icons'
+import { Android, Apple, ArrowDown, ArrowRight, ArrowUpRight, Asterisk, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, Download, Github, Linux, MessageSquare, Monitor, Plus, ShieldCheck, Sparkle, Sparkles, WifiOff, Windows } from '@/icons'
 import { site } from '@/content/site'
 import ImagePreview from './ImagePreview.vue'
 import ArchitecturePicker from './ArchitecturePicker.vue'
@@ -32,6 +32,7 @@ const platformDescription = computed(() => ({
   android: { title: '把阅读装进口袋。', text: '直接下载适合设备的 APK 安装包。多数较新的 Android 手机可选择 ARM64 版本。' },
   ios: { title: '把阅读装进口袋。', text: '前往 GitHub 下载 iOS 安装包。IPA 未签名，需自行重签后安装。' },
   windows: { title: '在大一点的屏幕上，接着读。', text: '下载 Windows 安装包，按提示安装，就可以接着读。具体兼容要求请查看对应版本说明。' },
+  linux: { title: '在桌面上，也能接着读。', text: '实验性 x86_64 安装包，解压后运行。具体依赖与兼容情况请查看对应版本说明。' },
 })[platform.value])
 const androidArch = ref('arm64-v8a')
 const useMirror = ref(false)
@@ -67,7 +68,7 @@ const readingFlowNotes = [
           <a class="button" href="#download">下载 Kira <ArrowDown :size="18" aria-hidden="true" /></a>
           <a class="text-link" href="#experience">翻开看看 <ArrowRight :size="18" aria-hidden="true" /></a>
         </div>
-        <p class="hero-platforms" data-assembly-group="hero-platforms" data-build="lines"><Smartphone :size="14" aria-hidden="true" /> Android <span>/</span> iOS <span>/</span><Monitor :size="15" aria-hidden="true" /> Windows</p>
+        <p class="hero-platforms" data-assembly-group="hero-platforms" data-build="lines"><Android :size="14" aria-hidden="true" /> Android <span>/</span> <Apple :size="14" aria-hidden="true" /> iOS <span>/</span><Windows :size="12" aria-hidden="true" /> Windows <span>/</span><Linux :size="14" aria-hidden="true" /> Linux</p>
       </div>
       <div class="hero-art">
         <div class="art-topline" data-assembly-group="hero-art-top" data-build="rule"><span data-build="lines" data-build-delay="180">THE READING EDITION</span><span data-build="lines" data-build-delay="280">VOL. 01</span></div>
@@ -186,9 +187,10 @@ const readingFlowNotes = [
       <div class="download-panel" data-assembly-group="download-frame" data-build="frame">
         <fieldset class="platform-picker" @change.capture="finishGroup('download-description')">
           <legend>选择你的设备</legend>
-          <label :class="{ selected: platform === 'android' }"><input v-model="platform" type="radio" name="platform" value="android" /><Smartphone :size="20" aria-hidden="true" /> Android</label>
-          <label :class="{ selected: platform === 'ios' }"><input v-model="platform" type="radio" name="platform" value="ios" /><Smartphone :size="20" aria-hidden="true" /> iOS</label>
-          <label :class="{ selected: platform === 'windows' }"><input v-model="platform" type="radio" name="platform" value="windows" /><Monitor :size="20" aria-hidden="true" /> Windows</label>
+          <label :class="{ selected: platform === 'android' }"><input v-model="platform" type="radio" name="platform" value="android" /><Android :size="20" aria-hidden="true" /> Android</label>
+          <label :class="{ selected: platform === 'ios' }"><input v-model="platform" type="radio" name="platform" value="ios" /><Apple :size="20" aria-hidden="true" /> iOS</label>
+          <label :class="{ selected: platform === 'windows' }"><input v-model="platform" type="radio" name="platform" value="windows" /><Windows :size="18" aria-hidden="true" /> Windows</label>
+          <label :class="{ selected: platform === 'linux' }"><input v-model="platform" type="radio" name="platform" value="linux" /><Linux :size="20" aria-hidden="true" /> Linux</label>
         </fieldset>
         <div class="platform-description" aria-live="polite" data-assembly-group="download-description"><h3 data-build="lines">{{ platformDescription.title }}</h3><p data-build="lines" data-build-delay="180">{{ platformDescription.text }}</p></div>
         <div v-if="platform === 'ios'" class="release-downloads">
@@ -212,7 +214,7 @@ const readingFlowNotes = [
             <ArchitecturePicker v-if="platform === 'android'" :model-value="selectedAsset.arch" :options="releaseAssets" @update:model-value="androidArch = $event" />
             <a class="button download-cta" :href="(useMirror ? site.downloadMirrorPrefix : '') + selectedAsset.url" :title="selectedAsset.name" target="_blank" rel="noopener noreferrer">
               <Download :size="18" aria-hidden="true" />
-              <span class="download-asset-copy"><span>{{ useMirror ? '镜像下载' : '下载' }} {{ platform === 'android' ? 'APK · ' : '' }}{{ selectedAsset.label }}</span><small>{{ formatAssetSize(selectedAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small></span>
+              <span class="download-asset-copy"><span>{{ useMirror ? '镜像下载' : '下载' }} {{ platform === 'android' ? 'APK · ' : platform === 'linux' ? 'TAR.GZ · ' : '' }}{{ selectedAsset.label }}</span><small>{{ formatAssetSize(selectedAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small></span>
               <ArrowUpRight :size="18" aria-hidden="true" />
             </a>
           </div>
