@@ -30,7 +30,7 @@ const canFloatTag = (floating, group) => floating && completedGroups.value.has(g
 const platform = ref('android')
 const platformDescription = computed(() => ({
   android: { title: '把阅读装进口袋。', text: '直接下载适合设备的 APK 安装包。多数较新的 Android 手机可选择 ARM64 版本。' },
-  ios: { title: '把阅读装进口袋。', text: '前往 GitHub 下载 iOS 安装包。IPA 未签名，需自行重签后安装。' },
+  ios: { title: '把阅读装进口袋。', text: '直接下载 iOS 安装包。IPA 未签名，需自行重签后安装。' },
   windows: { title: '在大一点的屏幕上，接着读。', text: '下载 Windows 安装包，按提示安装，就可以接着读。具体兼容要求请查看对应版本说明。' },
   linux: { title: '在桌面上，也能接着读。', text: '实验性 x86_64 安装包，解压后运行。具体依赖与兼容情况请查看对应版本说明。' },
 })[platform.value])
@@ -39,6 +39,7 @@ const useMirror = ref(false)
 const mirrorHost = new URL(site.downloadMirrorPrefix).hostname
 const { release, status: releaseStatus, reload: reloadRelease } = useReleaseManifest(site.releaseManifestUrl, site.repoUrl)
 const releaseAssets = computed(() => release.value?.assets.filter(asset => asset.platform === platform.value) || [])
+const iosAsset = computed(() => release.value?.assets.find(asset => asset.platform === 'ios') || null)
 const selectedAsset = computed(() => (platform.value === 'android' && releaseAssets.value.find(asset => asset.arch === androidArch.value)) || releaseAssets.value[0] || null)
 watch(releaseStatus, () => finishGroup('download-frame'), { flush: 'sync' })
 const scheme = useColorScheme()
@@ -193,10 +194,26 @@ const readingFlowNotes = [
           <label :class="{ selected: platform === 'linux' }"><input v-model="platform" type="radio" name="platform" value="linux" /><Linux :size="20" aria-hidden="true" /> Linux</label>
         </fieldset>
         <div class="platform-description" aria-live="polite" data-assembly-group="download-description"><h3 data-build="lines">{{ platformDescription.title }}</h3><p data-build="lines" data-build-delay="180">{{ platformDescription.text }}</p></div>
-        <div v-if="platform === 'ios'" class="release-downloads">
-          <a class="button download-cta" :href="site.iosReleasesUrl" target="_blank" rel="noopener noreferrer">
+        <div v-if="platform === 'ios'" class="release-downloads" :aria-busy="releaseStatus === 'loading'">
+          <div class="release-heading">
+            <p class="release-status" role="status">
+              <template v-if="releaseStatus === 'loading'">正在读取最新版本…</template>
+              <template v-else-if="iosAsset">最新版本 {{ release.tag }}</template>
+              <template v-else>最新版本暂无 iOS 安装包，可前往发布页下载。</template>
+            </p>
+            <button v-if="iosAsset" class="download-source-toggle" :class="{ 'is-mirror': useMirror }" type="button" @click="useMirror = !useMirror">{{ useMirror ? '使用原链接' : '使用镜像' }}</button>
+          </div>
+          <button v-if="releaseStatus === 'error'" class="release-retry text-link" type="button" @click="reloadRelease">重新读取 <ArrowRight :size="16" aria-hidden="true" /></button>
+          <div v-if="iosAsset" class="release-assets">
+            <a class="button download-cta" :href="(useMirror ? site.downloadMirrorPrefix : '') + iosAsset.url" :title="iosAsset.name" target="_blank" rel="noopener noreferrer">
+              <Download :size="18" aria-hidden="true" />
+              <span class="download-asset-copy"><span>{{ useMirror ? '镜像下载' : '下载' }} IPA · {{ iosAsset.label }}</span><small>{{ formatAssetSize(iosAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small></span>
+              <ArrowUpRight :size="18" aria-hidden="true" />
+            </a>
+          </div>
+          <a v-else-if="releaseStatus !== 'loading'" class="button download-cta" :href="site.iosReleasesUrl" target="_blank" rel="noopener noreferrer">
             <Download :size="18" aria-hidden="true" />
-            <span class="download-asset-copy"><span>下载 iOS 安装包</span><small>IPA · GitHub</small></span>
+            <span class="download-asset-copy"><span>前往 GitHub 下载 iOS 安装包</span><small>IPA · GitHub</small></span>
             <ArrowUpRight :size="18" aria-hidden="true" />
           </a>
         </div>

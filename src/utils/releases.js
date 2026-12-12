@@ -10,11 +10,15 @@ const packages = {
   linux: {
     x64: { label: 'Linux x64', order: 0 },
   },
+  ios: {
+    arm64: { label: 'ARM64', order: 0 },
+  },
 }
 
 const nameBuilders = {
   windows: (data, asset) => `kira-${data.tag}-${data.build_number}-windows-${asset.arch}-setup.exe`,
   linux: (data, asset) => `kira-${data.version}+${data.build_number}-linux-${asset.arch}.tar.gz`,
+  ios: data => `kira-${data.version}+${data.build_number}-ios-unsigned.ipa`,
 }
 
 export function parseReleaseManifest(data, repoUrl) {

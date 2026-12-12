@@ -69,6 +69,27 @@ test('安装包文件名必须与版本、构建号、平台和架构一致', ()
   assert.deepEqual(release.assets, [])
 })
 
+test('识别清单中的 iOS IPA 附件，文件名需与版本和构建号一致', () => {
+  const ios = {
+    name: 'kira-1.7.8+676-ios-unsigned.ipa',
+    platform: 'ios',
+    arch: 'arm64',
+    size: 15386953,
+    download_url: `${site.repoUrl}/releases/download/v1.7.8/kira-1.7.8%2B676-ios-unsigned.ipa`,
+    sha256: 'b'.repeat(64),
+  }
+  const data = {
+    ...releaseManifest, version: '1.7.8', tag: 'v1.7.8', build_number: 676,
+    release_url: `${site.repoUrl}/releases/tag/v1.7.8`, assets: [ios],
+  }
+  const release = parseReleaseManifest(data, site.repoUrl)
+  assert.equal(release.assets.length, 1)
+  assert.equal(release.assets[0].url, ios.download_url)
+  assert.equal(release.assets[0].label, 'ARM64')
+  const renamed = { ...ios, name: 'kira-1.7.9+676-ios-unsigned.ipa' }
+  assert.deepEqual(parseReleaseManifest({ ...data, assets: [renamed] }, site.repoUrl).assets, [])
+})
+
 test('SHA-256 字段只接受完整的小写十六进制值，异常条目不影响其他安装包', () => {
   const asset = releaseManifest.assets[0]
   const invalid = [undefined, null, 123, '', 'a'.repeat(63), 'a'.repeat(65), 'g'.repeat(64), 'A'.repeat(64), `sha256:${'a'.repeat(64)}`]
