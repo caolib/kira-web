@@ -17,6 +17,7 @@
   --footer: #eeeee4;
   --warning-ink: #8a5624;
   --warning-surface: #f2e9d5;
+  --hot-accent: #d95615;
   --shadow-rgb: 36 39 34;
   --shadow-print: 0 14px 32px rgb(var(--shadow-rgb) / 12%), 0 2px 5px rgb(var(--shadow-rgb) / 8%);
   color: var(--ink);
@@ -42,5 +43,6 @@
   --footer: #202420;
   --warning-ink: #e0b37b;
   --warning-surface: #383026;
+  --hot-accent: #ff8c4a;
   --shadow-rgb: 0 0 0;
 }

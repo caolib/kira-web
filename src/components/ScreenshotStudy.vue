@@ -22,6 +22,8 @@ const userPaused = ref(false)
 const hovered = ref(false)
 const focused = ref(false)
 const switching = ref(false)
+const tiltX = ref(0)
+const tiltY = ref(0)
 const canRotate = computed(() => props.shots.length > 1 &&
   props.shots.every(shot => ready.value.has(shot.src)) &&
   visible.value && pageVisible.value && !reducedMotion.value &&
@@ -63,10 +65,32 @@ function onFocusOut(event) {
   focused.value = root.value?.contains(event.relatedTarget) || false
 }
 
+function selectImage(index) {
+  emit('interact')
+  if (switching.value || index === selected.value || props.shots.length < 2) return
+  switching.value = !reducedMotion.value
+  selected.value = index
+  if (switching.value) transitionTimer = window.setTimeout(finishSwitch, 400)
+}
+
 function activateImage(index) {
   emit('interact')
-  if (index !== selected.value) nextImage()
+  if (index !== selected.value) selectImage(index)
   else emit('preview', current.value)
+}
+
+function onPointerMove(event) {
+  if (reducedMotion.value || event.pointerType === 'touch' || !root.value) return
+  const rect = root.value.getBoundingClientRect()
+  const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+  const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+  tiltY.value = Number((nx * 2.2).toFixed(2))
+  tiltX.value = Number((-ny * 1.6).toFixed(2))
+}
+
+function resetTilt() {
+  tiltX.value = 0
+  tiltY.value = 0
 }
 
 watch([canRotate, switching], scheduleRotation)
@@ -108,11 +132,12 @@ onUnmounted(() => {
     :data-assembly-group="assemblyGroup || undefined"
     :data-build="assemblyGroup ? 'frame' : undefined"
     @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
+    @mouseleave="hovered = false; resetTilt()"
+    @pointermove="onPointerMove"
     @focusin="focused = true"
     @focusout="onFocusOut"
   >
-    <div class="screenshot-stack" :data-assembly-anchor="assemblyGroup ? '' : undefined">
+    <div class="screenshot-stack" :style="{ '--tilt-x': `${tiltX}deg`, '--tilt-y': `${tiltY}deg` }" :data-assembly-anchor="assemblyGroup ? '' : undefined">
       <button
         v-for="(shot, index) in shots"
         :key="shot.id"
@@ -135,6 +160,7 @@ onUnmounted(() => {
           loading="lazy"
           @load="ready.add(shot.src)"
         />
+        <span v-if="shot.id === 'spread'" class="book-spine-gutter" aria-hidden="true" />
       </button>
     </div>
     <div class="stack-tags">
@@ -143,6 +169,20 @@ onUnmounted(() => {
     <figcaption class="stack-caption">
       <div class="stack-description">
         <span class="stack-count">0{{ selected + 1 }} / 0{{ shots.length }}</span>
+        <div class="stack-tabs" role="tablist" aria-label="切换横屏视图">
+          <button
+            v-for="(shot, index) in shots"
+            :key="shot.id"
+            type="button"
+            role="tab"
+            class="stack-tab"
+            :class="{ active: index === selected }"
+            :aria-selected="index === selected"
+            @click="selectImage(index)"
+          >
+            {{ shot.label }}
+          </button>
+        </div>
       </div>
       <div class="stack-actions">
         <button
@@ -169,8 +209,10 @@ onUnmounted(() => {
   min-width: 0;
   padding: 28px;
   border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--sage);
+  border-radius: 6px;
+  background-color: var(--sage);
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .screenshot-stack {
@@ -179,6 +221,7 @@ onUnmounted(() => {
   width: min(1080px, 100%);
   margin-inline: auto;
   padding-block: 22px clamp(48px, 6vw, 80px);
+  perspective: 1200px;
 }
 
 .stack-shot {
@@ -188,17 +231,37 @@ onUnmounted(() => {
   min-width: 0;
   border-width: 5px;
   border-radius: 9px;
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), box-shadow var(--duration);
 }
 
 .stack-shot img { width: 100%; height: 100%; object-fit: contain; }
-.stack-shot.is-front { z-index: 2; transform: var(--stack-front); }
+.stack-shot.is-front { z-index: 2; transform: var(--stack-front) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
 .stack-shot.is-back { z-index: 1; transform: var(--stack-back); cursor: pointer; }
+.book-spine-gutter {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 7%;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(0 0 0 / 16%) 38%,
+    rgb(0 0 0 / 34%) 50%,
+    rgb(255 255 255 / 12%) 56%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
 .stack-tags { position: absolute; inset: 0; pointer-events: none; }
 .stack-tags :deep(.screenshot-tag) { --tag-x: 24px; --tag-y: 12px; --tag-anchor-x: 0%; max-width: calc((100% - 64px) / 2); }
 .stack-tags :deep([data-shot-caption='desktop'] .screenshot-tag) { --tag-x: calc(100% - 24px); --tag-anchor-x: -100%; }
 .stack-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.stack-description { display: flex; align-items: center; gap: 14px; min-width: 0; font-size: .75rem; color: var(--accent); line-height: 1.8; }
-.stack-count { white-space: nowrap; font-size: .6875rem; color: var(--muted); }
+.stack-description { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; font-size: .75rem; color: var(--accent); line-height: 1.8; }
+.stack-count { white-space: nowrap; font-family: var(--font-mono); font-size: .6875rem; color: var(--muted); }
+.stack-tabs { display: inline-flex; gap: 6px; padding: 3px; border: 1px solid var(--tag-rule); border-radius: 5px; background: color-mix(in srgb, var(--paper) 82%, transparent); }
+.stack-tab { min-height: 30px; padding: 3px 10px; border-radius: 3px; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 600; }
+.stack-tab:hover { color: var(--ink); }
+.stack-tab.active { background: var(--accent); color: var(--on-accent); }
 .stack-actions { display: flex; align-items: center; flex-shrink: 0; gap: 12px; }
 .stack-actions .text-link { font-size: .75rem; color: var(--accent); }
 .stack-actions .icon-button:hover { background: var(--surface); }
