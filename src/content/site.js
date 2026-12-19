@@ -20,7 +20,7 @@ export const site = {
   downloadMirrorPrefix: 'https://gh-proxy.org/',
   qqGroups: [
     { label: '交流一群', number: '1025321453', url: 'https://qm.qq.com/q/rezw7xWuK4', full: true },
-    { label: '交流二群', number: '307887718', url: 'https://qm.qq.com/q/AHEQsmL4cw' },
+    { label: '交流二群', number: '307887718', url: 'https://qm.qq.com/q/AHEQsmL4cw', full: true },
   ],
   logo: '/logo.png',
   screenshots: [
