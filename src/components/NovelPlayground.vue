@@ -428,11 +428,11 @@ function handleProseScroll(event) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: var(--sheet-rule) transparent;
-  padding: 36px 18px 180px;
+  padding: 36px 18px 64px;
   font-family: var(--font-serif);
   font-size: var(--sheet-size);
   line-height: 1.82;
@@ -440,6 +440,11 @@ function handleProseScroll(event) {
 
 .sheet-prose:focus-visible {
   outline: none;
+}
+
+/* 专注遮罩下保留底部留白，最后几行也能滚进聚焦窗口 */
+.novel-sheet.is-focus .sheet-prose {
+  padding-bottom: 200px;
 }
 
 .chapter-heading {
