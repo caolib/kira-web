@@ -36,7 +36,7 @@ export async function checkThemes(browser, base) {
       assert.match(await page.locator('.nav-github').getAttribute('aria-label'), /GitHub/)
       assert.equal(await page.locator('.nav-qq').innerText(), '')
       assert.ok(await page.locator('.nav-qq').isVisible())
-      assert.match(await page.locator('.nav-qq').getAttribute('aria-label'), /QQ 交流群/)
+      assert.match(await page.locator('.nav-qq').getAttribute('aria-label'), /QQ 频道/)
       const iconColors = () => page.locator('.nav-github, .nav-qq').evaluateAll(elements => elements.map(element => getComputedStyle(element).color))
       const darkIconColors = await iconColors()
       assert.equal(darkIconColors[0], darkIconColors[1], '深色主题下 GitHub 和 QQ 图标颜色一致')

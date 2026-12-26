@@ -49,4 +49,4 @@ Kira 不是漫画或小说内容平台，不生产或托管作品。内容来自
 
 **仅限年满 18 周岁的用户使用**，并请遵守所在地法律与版权要求。使用前请阅读项目的 [完整免责声明](https://github.com/caolib/kira#免责声明)。
 
-如果遇到问题，可以前往 [GitHub Issues](https://github.com/caolib/kira/issues) 反馈，或加入 [QQ 交流群](https://qm.qq.com/q/rezw7xWuK4)。请不要在公开反馈中附带账号令牌、密码等敏感信息。
+如果遇到问题，可以前往 [GitHub Issues](https://github.com/caolib/kira/issues) 反馈，或加入 [QQ 频道](https://pd.qq.com/s/63qy59nir2)。请不要在公开反馈中附带账号令牌、密码等敏感信息。
