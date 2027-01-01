@@ -1,25 +1,28 @@
 :root {
   color-scheme: light;
   --paper: #f7f4ec;
-  --surface: #fdfbf6;
-  --ink: #242722;
-  --muted: #63675c;
-  --accent: #345c46;
-  --accent-hover: #264a36;
+  --surface: #fffdf6;
+  --ink: #19181a;
+  --muted: #5d5753;
+  --accent: #b4231c;
+  --accent-hover: #931710;
   --on-accent: #ffffff;
   --on-ink: #ffffff;
-  --sage: #e5eadb;
-  --sage-strong: #cbd9b6;
-  --rule: #d8d9cd;
-  --focus: #346d50;
-  --tag-rule: #bdc8b6;
+  --sage: #f4e4db;
+  --sage-strong: #f3b9aa;
+  --rule: #c9c2b7;
+  --focus: #b4231c;
+  --tag-rule: #19181a;
   --novel-paper: #f4ecd5;
-  --footer: #eeeee4;
+  --footer: #eee8db;
   --warning-ink: #8a5624;
   --warning-surface: #f2e9d5;
   --hot-accent: #d95615;
-  --shadow-rgb: 36 39 34;
-  --shadow-print: 0 14px 32px rgb(var(--shadow-rgb) / 12%), 0 2px 5px rgb(var(--shadow-rgb) / 8%);
+  --spot: #e3382b;
+  --shadow-rgb: 25 24 26;
+  --shadow-print: 4px 5px 0 var(--ink);
+  --display: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "HY YouYuan", sans-serif;
+  --dots: radial-gradient(circle, color-mix(in srgb, var(--ink) 22%, transparent) 1px, transparent 1.2px) 0 0 / 5px 5px;
   color: var(--ink);
   background: var(--paper);
 }
@@ -27,22 +30,47 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --paper: #1c1e1d;
-  --surface: #252826;
-  --ink: #e6e8e1;
-  --muted: #b0b5ab;
-  --accent: #a4c4a5;
-  --accent-hover: #bed7b9;
-  --on-accent: #1c291f;
+  --surface: #292827;
+  --ink: #fff9ed;
+  --muted: #c7bfb4;
+  --accent: #ff8f7e;
+  --accent-hover: #ffa896;
+  --on-accent: #1c1e1d;
   --on-ink: #1c1e1d;
-  --sage: #2b332d;
-  --sage-strong: #405341;
-  --rule: #424842;
-  --focus: #bdd9b9;
-  --tag-rule: #566a54;
+  --sage: #392c29;
+  --sage-strong: #713c34;
+  --rule: #635b57;
+  --focus: #ff9986;
+  --tag-rule: #f4ebdb;
   --novel-paper: #332f26;
-  --footer: #202420;
+  --footer: #242222;
   --warning-ink: #e0b37b;
   --warning-surface: #383026;
   --hot-accent: #ff8c4a;
+  --spot: #ff705e;
   --shadow-rgb: 0 0 0;
+}
+
+/* 主站、分享页与选色按钮共用这组颜色。朱红沿用上面的默认色板。 */
+[data-accent='red'] { --light-spot: #e3382b; --dark-spot: #ff705e; }
+[data-accent='orange'] { --light-accent: #a13e07; --light-spot: #df5915; --dark-accent: #ffab72; --dark-spot: #ff944e; }
+[data-accent='amber'] { --light-accent: #805300; --light-spot: #ba8003; --dark-accent: #ffd06b; --dark-spot: #ffc342; }
+[data-accent='green'] { --light-accent: #21623b; --light-spot: #32834f; --dark-accent: #9adca5; --dark-spot: #80d395; }
+[data-accent='teal'] { --light-accent: #00625f; --light-spot: #008780; --dark-accent: #76e1d4; --dark-spot: #4adac7; }
+[data-accent='blue'] { --light-accent: #214ca7; --light-spot: #2863d9; --dark-accent: #9cc4ff; --dark-spot: #75aaff; }
+[data-accent='purple'] { --light-accent: #64389f; --light-spot: #8051ca; --dark-accent: #cdaeff; --dark-spot: #bd93ff; }
+[data-accent='pink'] { --light-accent: #9e235b; --light-spot: #ce407f; --dark-accent: #ffa2c8; --dark-spot: #ff82b4; }
+:root[data-accent]:not([data-accent='red']) {
+  --accent: var(--light-accent);
+  --spot: var(--light-spot);
+  --wide-accent: var(--dark-accent);
+  --wide-spot: var(--dark-spot);
+  --focus: var(--accent);
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  --sage: color-mix(in srgb, var(--spot) 10%, var(--paper));
+  --sage-strong: color-mix(in srgb, var(--spot) 31%, var(--paper));
+}
+:root[data-accent]:not([data-accent='red'])[data-theme='dark'] {
+  --accent: var(--dark-accent);
+  --spot: var(--dark-spot);
 }

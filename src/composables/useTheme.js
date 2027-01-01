@@ -25,6 +25,7 @@ export function useTheme() {
   }
 
   const unsubscribe = theme.subscribe(state => {
+    if (state.source === 'accent') return
     mode.value = state.mode
     if (state.source !== 'user') cancel()
   })

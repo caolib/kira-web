@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { Android, Apple, ArrowDown, ArrowRight, ArrowUpRight, Asterisk, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, Download, Github, Linux, MessageSquare, Monitor, Plus, ShieldCheck, Sparkle, Sparkles, WifiOff, Windows } from '@/icons'
+import { Android, Apple, ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, Download, Github, Linux, MessageSquare, Plus, ShieldCheck, Sparkle, Sparkles, WifiOff, Windows } from '@/icons'
 import { site } from '@/content/site'
 import ImagePreview from './ImagePreview.vue'
+import InkDoodle from './InkDoodle.vue'
 import ArchitecturePicker from './ArchitecturePicker.vue'
 import ChapterRail from './ChapterRail.vue'
 import CommentPlayground from './CommentPlayground.vue'
@@ -42,7 +43,6 @@ const useMirror = ref(false)
 const mirrorHost = new URL(site.downloadMirrorPrefix).hostname
 const { release, status: releaseStatus, reload: reloadRelease } = useReleaseManifest(site.releaseManifestUrl, site.repoUrl)
 const releaseAssets = computed(() => release.value?.assets.filter(asset => asset.platform === platform.value) || [])
-const iosAsset = computed(() => release.value?.assets.find(asset => asset.platform === 'ios') || null)
 const selectedAsset = computed(() => (platform.value === 'android' && releaseAssets.value.find(asset => asset.arch === androidArch.value)) || releaseAssets.value[0] || null)
 watch(releaseStatus, () => finishGroup('download-frame'), { flush: 'sync' })
 const scheme = useColorScheme()
@@ -60,10 +60,10 @@ const readingFlowNotes = [
   { number: '04', icon: ShieldCheck, text: 'AI 标记疑似剧透默认遮挡，点开由你决定。' },
 ]
 const heroNotes = [
-  { kicker: 'JUST ONE', quote: 'more page.' },
-  { kicker: 'TONIGHT’S LIE', quote: '再看一话就睡。' },
-  { kicker: '02:14 AM', quote: '真的最后一话！' },
-  { kicker: 'BOOKMARKED', quote: '明天接着看。' },
+  ['就选', '这一本！'],
+  ['读到这里，', '夹个书签。'],
+  ['歇一会儿，', '看看窗外。'],
+  ['下次再', '接着看。'],
 ]
 const heroNoteIndex = ref(0)
 const heroNote = computed(() => heroNotes[heroNoteIndex.value])
@@ -98,9 +98,9 @@ onUnmounted(() => {
     <ChapterRail />
     <section id="hero-top" class="hero container" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow" data-assembly-group="hero-kicker" data-build="lines"><span class="status-dot" /> 漫画 · 轻小说 · 你的阅读角落</p>
+        <p class="eyebrow" data-assembly-group="hero-kicker" data-build="lines"><b class="volume">VOL. 01</b> 漫画 · 轻小说</p>
         <h1 id="hero-title" data-assembly-group="hero-title" data-build="type">翻开故事，<br />让平凡的日常<br /><span class="title-underline" :class="{ 'is-sparkling': sparkling }" @mouseenter="triggerSparkle" @click="triggerSparkle">闪闪发光。<Sparkle v-for="n in 4" :key="n" class="tagline-sparkle" :class="`tagline-sparkle-${n}`" :stroke-width="0" aria-hidden="true" /></span></h1>
-        <p class="hero-description" data-assembly-group="hero-description" data-build="lines" data-build-delay="240">把喜欢的漫画装进口袋，<br class="desktop-break" />也给日常留一点沉浸在故事里的时间。</p>
+        <p class="hero-description" data-assembly-group="hero-description" data-build="lines" data-build-delay="240">{{ site.tagline }}</p>
         <div class="hero-actions">
           <a class="button" href="#download">下载 Kira <ArrowDown :size="18" aria-hidden="true" /></a>
           <a class="text-link" href="#experience">翻开看看 <ArrowRight :size="18" aria-hidden="true" /></a>
@@ -108,10 +108,8 @@ onUnmounted(() => {
         <p class="hero-platforms" data-assembly-group="hero-platforms" data-build="lines"><Android :size="14" aria-hidden="true" /> Android <span>/</span> <Apple :size="14" aria-hidden="true" /> iOS <span>/</span><Windows :size="12" aria-hidden="true" /> Windows <span>/</span><Linux :size="14" aria-hidden="true" /> Linux</p>
       </div>
       <div class="hero-art">
-        <div class="art-topline" data-assembly-group="hero-art-top" data-build="rule"><span data-build="lines" data-build-delay="180">THE READING EDITION</span><span data-build="lines" data-build-delay="280">VOL. 01</span></div>
         <div ref="heroArtRoot" class="hero-art-field">
-          <div class="art-circle" aria-hidden="true" />
-          <span class="art-vertical" aria-hidden="true">发现 / 收藏 / 沉浸</span>
+          <InkDoodle class="hero-cat" motif="peek" />
           <figure class="hero-shot hero-shot-discover">
             <button class="phone-shot hero-phone hero-phone-discover" data-assembly-group="hero-discover" data-build="frame" :aria-label="`放大查看：${discover.label}`" @click="selectedShot = discover">
               <ScreenshotImage :shot="discover" data-build="image" fetchpriority="high" />
@@ -130,29 +128,29 @@ onUnmounted(() => {
             :class="{ 'is-flipping': noteFlipping }"
             data-assembly-group="hero-note"
             data-build="frame"
-            aria-label="切换阅读便签彩蛋文案"
-            title="点一下翻翻看"
+            aria-label="切换漫画对白"
+            aria-describedby="cover-line"
+            title="点击换一句"
             @click="cycleHeroNote"
           >
-            <span data-build="lines" data-build-delay="350">{{ heroNote.kicker }}</span>
-            <em><span class="assembly-note-text" data-build="lines" data-build-delay="550">{{ heroNote.quote }}</span></em>
-            <Asterisk class="note-star" :size="38" :stroke-width="1.5" data-build="draw" data-build-delay="750" aria-hidden="true" />
+            <span id="cover-line" aria-live="polite" aria-atomic="true" data-build="lines" data-build-delay="350">{{ heroNote[0] }}<br />{{ heroNote[1] }}</span>
+            <Sparkle class="note-star" :size="24" data-build="draw" data-build-delay="550" aria-hidden="true" />
           </button>
         </div>
-        <div class="art-bottomline" data-assembly-group="hero-art-bottom" data-build="rule"><span data-build="lines" data-build-delay="180"><span class="small-cross">＋</span> 一个属于你的阅读角落</span><span data-build="lines" data-build-delay="280">点击截图或便签试试看 <ArrowUpRight :size="13" aria-hidden="true" /></span></div>
       </div>
     </section>
 
-    <div class="edition-strip container" aria-label="产品特点">
-      <span class="strip-heading" data-assembly-group="edition-heading" data-build="lines">少一点打扰，多一点故事。</span>
-      <span data-assembly-group="edition-comics" data-build="lines" data-build-delay="120">漫画与轻小说</span><span data-assembly-group="edition-offline" data-build="lines" data-build-delay="240">离线阅读与本地 EPUB</span><span data-assembly-group="edition-progress" data-build="lines" data-build-delay="360">WebDAV 加密备份</span>
-      <a :href="site.repoUrl" target="_blank" rel="noopener noreferrer"><Github :size="16" aria-hidden="true" /> GitHub <ArrowUpRight :size="14" aria-hidden="true" /></a>
-    </div>
-
     <section id="experience" class="experience-section container section-space" aria-labelledby="experience-title">
       <div class="section-heading">
-        <div data-assembly-group="experience-heading"><p class="eyebrow" data-build="lines">阅读这件小事</p><h2 id="experience-title" data-build="lines" data-build-delay="220">从「想看」，<br />到舍不得放下。</h2></div>
-        <p class="section-intro" data-assembly-group="experience-intro" data-build="lines">不必把阅读变得复杂。<br />找到故事，翻开一页，剩下的交给 Kira。</p>
+        <div data-assembly-group="experience-heading">
+          <p class="eyebrow" data-build="lines"><b>第 01 话</b> 阅读这件小事</p>
+          <h2 id="experience-title" data-build="lines" data-build-delay="220">喜欢的故事，<br />慢慢读。</h2>
+        </div>
+        <div class="plane-trail"><InkDoodle motif="plane" /></div>
+        <div>
+          <p class="section-intro" data-assembly-group="experience-intro" data-build="lines">找到故事，翻开一页，剩下的交给 Kira。</p>
+          <p class="feature-line" data-assembly-group="experience-features" data-build="lines">离线阅读 / 本地 EPUB / WebDAV 加密备份</p>
+        </div>
       </div>
       <div class="experience-layout">
         <div ref="comicRoot" class="comic-spread">
@@ -174,9 +172,10 @@ onUnmounted(() => {
     </section>
 
     <section id="reading-flow" class="reading-flow container section-space" aria-labelledby="reading-flow-title">
+      <InkDoodle class="flow-inkling" motif="inkling" />
       <div class="section-heading">
-        <div data-assembly-group="reading-flow-heading"><p class="eyebrow" data-build="lines">阅读，不被打断</p><h2 id="reading-flow-title" data-build="lines" data-build-delay="220">接得上故事，<br />也看得清讨论。</h2></div>
-        <p class="section-intro" data-assembly-group="reading-flow-intro" data-build="lines">书签留住进度，评论留下重点。<br />右侧是真实界面，左边可以直接点开试试看。</p>
+        <div data-assembly-group="reading-flow-heading"><p class="eyebrow" data-build="lines"><b>第 02 话</b> 阅读，不被打断</p><h2 id="reading-flow-title" data-build="lines" data-build-delay="220">接得上故事，<br />也看得清讨论。</h2></div>
+        <p class="section-intro" data-assembly-group="reading-flow-intro" data-build="lines">书签留住进度，评论留下重点。<br />点开 AI 总结，或试试揭开剧透遮挡。</p>
       </div>
       <div class="flow-asymmetric">
         <div class="flow-interactive">
@@ -193,6 +192,7 @@ onUnmounted(() => {
       </div>
       <div class="flow-summary-strip">
         <article v-for="note in readingFlowNotes" :key="note.number" class="flow-summary-item" :data-assembly-group="`flow-${note.number}`" data-build="rule">
+          <span class="flow-number">{{ note.number }}</span>
           <component :is="note.icon" :size="18" :stroke-width="1.6" aria-hidden="true" data-build="draw" />
           <p data-build="lines" data-build-delay="160">{{ note.text }}</p>
         </article>
@@ -202,7 +202,7 @@ onUnmounted(() => {
 
     <section id="wide-spread" class="wide-section container" aria-labelledby="wide-title">
       <div class="section-heading">
-        <div data-assembly-group="wide-heading"><p class="eyebrow" data-build="lines">让故事，铺展开来</p><h2 id="wide-title" data-build="lines" data-build-delay="220">跨页的震撼，<br />一眼看完整。</h2></div>
+        <div data-assembly-group="wide-heading"><p class="eyebrow" data-build="lines"><b>第 03 话</b> 让故事，铺展开来</p><h2 id="wide-title" data-build="lines" data-build-delay="220">跨页的震撼，<br />一眼看完整。</h2></div>
         <p class="section-intro" data-assembly-group="wide-intro" data-build="lines">横过屏幕，把大场面完整展开。<br />从漫画跨页到宽屏书库，每一寸都用来好好看。</p>
       </div>
       <ScreenshotStudy :shots="[spread, desktop]" label="横屏阅读与首页截图" :paused="Boolean(selectedShot) || wideBuilding" assembly-group="wide-stack" @interact="finishGroup('wide-stack')" @preview="selectedShot = $event" />
@@ -212,9 +212,10 @@ onUnmounted(() => {
       <div class="container">
         <div class="novel-header">
           <div class="novel-heading">
-            <p class="eyebrow" data-assembly-group="novel-kicker" data-build="lines">轻小说与本地 EPUB</p>
+            <p class="eyebrow" data-assembly-group="novel-kicker" data-build="lines"><b>第 04 话</b> 轻小说与本地 EPUB</p>
             <h2 id="novel-title" data-assembly-group="novel-heading" data-build="lines">看漫画，<br />也读字里行间。</h2>
           </div>
+          <InkDoodle class="novel-sketch" motif="book" width="164" />
           <div class="novel-aside">
             <p data-assembly-group="novel-description" data-build="lines">想换个阅读节奏，就翻开一本轻小说或本地 EPUB。<br />纸色、对白高亮与专注遮罩，直接试读体验。</p>
             <div class="novel-tags" data-assembly-group="novel-tags" data-build="slots"><span>本地 EPUB</span><span>滚动 / 分页</span><span>离线阅读</span></div>
@@ -239,7 +240,8 @@ onUnmounted(() => {
 
     <section id="download" class="download-section container section-space" aria-labelledby="download-title">
       <div class="download-copy">
-        <p class="eyebrow" data-assembly-group="download-kicker" data-build="lines">下一页，从这里开始</p>
+        <InkDoodle class="download-sketch" motif="star" width="94" />
+        <p class="eyebrow" data-assembly-group="download-kicker" data-build="lines"><b>最终话</b> 下一页，从这里开始</p>
         <h2 id="download-title" data-assembly-group="download-heading" data-build="lines">你的下一部喜欢，<br />正在等你。</h2>
         <p data-assembly-group="download-intro" data-build="lines">免费开源。选好设备，就可以出发了。</p>
         <a :href="site.repoUrl" class="text-link" target="_blank" rel="noopener noreferrer"><Github :size="18" aria-hidden="true" /> 在 GitHub 认识 Kira <ArrowUpRight :size="16" aria-hidden="true" /></a>
@@ -253,54 +255,53 @@ onUnmounted(() => {
           <label :class="{ selected: platform === 'linux' }"><input v-model="platform" type="radio" name="platform" value="linux" /><Linux :size="20" aria-hidden="true" /> Linux</label>
         </fieldset>
         <div class="platform-description" aria-live="polite" data-assembly-group="download-description"><h3 data-build="lines">{{ platformDescription.title }}</h3><p data-build="lines" data-build-delay="180">{{ platformDescription.text }}</p></div>
-        <div v-if="platform === 'ios'" class="release-downloads" :aria-busy="releaseStatus === 'loading'">
-          <div class="release-heading">
+        <div class="release-downloads" :aria-busy="releaseStatus === 'loading'">
+          <template v-if="selectedAsset">
+            <div class="release-heading">
+              <ArchitecturePicker v-if="platform === 'android'" :model-value="selectedAsset.arch" :options="releaseAssets" @update:model-value="androidArch = $event" />
+              <div class="mirror-guide">
+                <span class="mirror-guide-copy">{{ useMirror ? '现在走镜像喵！' : '下载失败？先试试镜像喵！' }}</span>
+                <InkDoodle motif="peek" class="mirror-pointer" />
+                <button class="download-source-toggle" :class="{ 'is-mirror': useMirror }" type="button" :aria-label="useMirror ? '使用原链接' : '使用镜像'" :aria-pressed="useMirror" @click="useMirror = !useMirror">{{ useMirror ? '使用原链接' : '使用镜像' }}</button>
+              </div>
+            </div>
+            <div class="release-assets">
+              <a class="button download-cta" :href="(useMirror ? site.downloadMirrorPrefix : '') + selectedAsset.url" target="_blank" rel="noopener noreferrer">
+                <Download :size="18" aria-hidden="true" />
+                <span class="download-asset-copy">
+                  <span>{{ selectedAsset.name }}</span>
+                  <small>{{ useMirror ? '镜像下载' : '下载' }} · {{ formatAssetSize(selectedAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small>
+                </span>
+                <ArrowUpRight :size="18" aria-hidden="true" />
+              </a>
+            </div>
+          </template>
+          <template v-else>
             <p class="release-status" role="status">
               <template v-if="releaseStatus === 'loading'">正在读取最新版本…</template>
-              <template v-else-if="iosAsset">最新版本 {{ release.tag }}</template>
-              <template v-else>最新版本暂无 iOS 安装包，可前往发布页下载。</template>
-            </p>
-            <button v-if="iosAsset" class="download-source-toggle" :class="{ 'is-mirror': useMirror }" type="button" @click="useMirror = !useMirror">{{ useMirror ? '使用原链接' : '使用镜像' }}</button>
-          </div>
-          <button v-if="releaseStatus === 'error'" class="release-retry text-link" type="button" @click="reloadRelease">重新读取 <ArrowRight :size="16" aria-hidden="true" /></button>
-          <div v-if="iosAsset" class="release-assets">
-            <a class="button download-cta" :href="(useMirror ? site.downloadMirrorPrefix : '') + iosAsset.url" :title="iosAsset.name" target="_blank" rel="noopener noreferrer">
-              <Download :size="18" aria-hidden="true" />
-              <span class="download-asset-copy"><span>{{ useMirror ? '镜像下载' : '下载' }} IPA · {{ iosAsset.label }}</span><small>{{ formatAssetSize(iosAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small></span>
-              <ArrowUpRight :size="18" aria-hidden="true" />
-            </a>
-          </div>
-          <a v-else-if="releaseStatus !== 'loading'" class="button download-cta" :href="site.iosReleasesUrl" target="_blank" rel="noopener noreferrer">
-            <Download :size="18" aria-hidden="true" />
-            <span class="download-asset-copy"><span>前往 GitHub 下载 iOS 安装包</span><small>IPA · GitHub</small></span>
-            <ArrowUpRight :size="18" aria-hidden="true" />
-          </a>
-        </div>
-        <div v-else class="release-downloads" :aria-busy="releaseStatus === 'loading'">
-          <div class="release-heading">
-            <p class="release-status" role="status">
-              <template v-if="releaseStatus === 'loading'">正在读取最新版本…</template>
+              <template v-else-if="platform === 'ios'">最新版本暂无 iOS 安装包，可前往发布页下载。</template>
               <template v-else-if="releaseStatus === 'error'">暂时无法读取安装包信息。</template>
-              <template v-else>最新版本 {{ release.tag }}<span v-if="!releaseAssets.length"> · 暂无此平台安装包</span></template>
+              <template v-else>最新版本 {{ release.tag }} · 暂无此平台安装包</template>
             </p>
-            <button v-if="selectedAsset" class="download-source-toggle" :class="{ 'is-mirror': useMirror }" type="button" @click="useMirror = !useMirror">{{ useMirror ? '使用原链接' : '使用镜像' }}</button>
-          </div>
-          <button v-if="releaseStatus === 'error'" class="release-retry text-link" type="button" @click="reloadRelease">重新读取 <ArrowRight :size="16" aria-hidden="true" /></button>
-          <div v-if="selectedAsset" class="release-assets">
-            <ArchitecturePicker v-if="platform === 'android'" :model-value="selectedAsset.arch" :options="releaseAssets" @update:model-value="androidArch = $event" />
-            <a class="button download-cta" :href="(useMirror ? site.downloadMirrorPrefix : '') + selectedAsset.url" :title="selectedAsset.name" target="_blank" rel="noopener noreferrer">
+            <button v-if="releaseStatus === 'error'" class="release-retry text-link" type="button" @click="reloadRelease">重新读取 <ArrowRight :size="16" aria-hidden="true" /></button>
+            <a v-if="platform === 'ios' && releaseStatus !== 'loading'" class="button download-cta" :href="site.iosReleasesUrl" target="_blank" rel="noopener noreferrer">
               <Download :size="18" aria-hidden="true" />
-              <span class="download-asset-copy"><span>{{ useMirror ? '镜像下载' : '下载' }} {{ platform === 'android' ? 'APK · ' : platform === 'linux' ? 'TAR.GZ · ' : '' }}{{ selectedAsset.label }}</span><small>{{ formatAssetSize(selectedAsset.size) }} · {{ useMirror ? mirrorHost : 'GitHub' }}</small></span>
+              <span class="download-asset-copy"><span>前往 GitHub 下载 iOS 安装包</span><small>IPA · GitHub</small></span>
               <ArrowUpRight :size="18" aria-hidden="true" />
             </a>
-          </div>
+          </template>
         </div>
         <div class="download-help"><a href="#docs/getting-started">安装说明 <ArrowUpRight :size="14" aria-hidden="true" /></a></div>
       </div>
     </section>
 
     <section class="faq-section container" aria-labelledby="faq-title">
-      <div><p class="eyebrow" data-assembly-group="faq-kicker" data-build="lines">翻开之前</p><h2 id="faq-title" data-assembly-group="faq-heading" data-build="lines">你可能想知道。</h2><a href="#docs/getting-started" class="text-link">更多使用说明 <ArrowUpRight :size="16" aria-hidden="true" /></a></div>
+      <div class="faq-copy">
+        <p class="eyebrow" data-assembly-group="faq-kicker" data-build="lines"><b>番外篇</b> 读者问答</p>
+        <h2 id="faq-title" data-assembly-group="faq-heading" data-build="lines">你可能想知道。</h2>
+        <a href="#docs/getting-started" class="text-link">更多使用说明 <ArrowUpRight :size="16" aria-hidden="true" /></a>
+        <InkDoodle class="faq-cat" motif="cat" />
+      </div>
       <div class="faq-list"><details v-for="(faq, index) in site.faqs" :key="faq.question" :data-assembly-group="`faq-0${index + 1}`" data-build="rule"><summary><span class="faq-number" data-build="lines">0{{ index + 1 }}</span><span data-build="lines" data-build-delay="140">{{ faq.question }}</span><Plus :size="20" aria-hidden="true" /></summary><p>{{ faq.answer }}</p></details></div>
     </section>
     <ImagePreview :shot="selectedShot" @close="selectedShot = null" />

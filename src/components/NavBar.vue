@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
+import AccentPicker from './AccentPicker.vue'
 import { Github, Menu, Monitor, Moon, Qq, Sun, X } from '@/icons'
 import { useTheme } from '@/composables/useTheme'
 import { site } from '@/content/site'
@@ -10,9 +11,10 @@ const props = defineProps({ isDocs: Boolean, currentHash: String })
 const navRoot = ref(null)
 const { refresh, finishGroup } = useAssemblyMotion(navRoot, { belowHeader: false })
 const menuOpen = ref(false)
+const paletteOpen = ref(false)
 const { mode, description, switching, preloadTheme, cycleTheme } = useTheme()
-const { hidden } = useAutoHideHeader(navRoot, () => menuOpen.value || switching.value, () => props.currentHash)
-watch(() => props.currentHash, () => { menuOpen.value = false })
+const { hidden } = useAutoHideHeader(navRoot, () => menuOpen.value || paletteOpen.value || switching.value, () => props.currentHash)
+watch(() => props.currentHash, () => { menuOpen.value = false; paletteOpen.value = false })
 watch(menuOpen, async () => { await nextTick(); refresh() })
 watch(hidden, value => {
   if (value) for (const group of navRoot.value?.querySelectorAll('[data-assembly-group]') || []) finishGroup(group.dataset.assemblyGroup, 'scroll')
@@ -27,12 +29,12 @@ watch(hidden, value => {
           <img data-build="image" :src="site.logo" alt="" width="40" height="40" />
           <span data-build="lines">Kira<span class="brand-dot">.</span></span>
         </a>
-        <span class="nav-note" data-assembly-group="header-note" data-build="lines">给故事，留一点时间。</span>
         <nav class="desktop-nav" aria-label="主导航">
           <a href="#experience" data-assembly-group="header-experience" data-build="highlight" :aria-current="currentHash === '#experience' ? 'location' : undefined"><span data-build="lines">阅读体验</span></a>
           <a href="#docs/getting-started" data-assembly-group="header-docs" data-build="highlight" :aria-current="isDocs ? 'page' : undefined"><span data-build="lines">使用指南</span></a>
         </nav>
         <div class="nav-actions">
+          <AccentPicker v-model:open="paletteOpen" @show="menuOpen = false" />
           <a class="icon-button nav-github" :href="site.repoUrl" data-assembly-group="header-github" data-build="highlight" target="_blank" rel="noopener noreferrer" aria-label="GitHub（在新标签页打开）" title="GitHub（在新标签页打开）"><Github :size="20" aria-hidden="true" /></a>
           <a class="icon-button nav-qq" :href="site.qqChannelUrl" data-assembly-group="header-qq" data-build="highlight" target="_blank" rel="noopener noreferrer" aria-label="加入 QQ 频道（在新标签页打开）" title="加入 QQ 频道（在新标签页打开）"><Qq :size="20" aria-hidden="true" /></a>
           <button class="theme-button" type="button" data-assembly-group="header-theme" data-build="highlight" :data-mode="mode" :aria-label="description" :title="description" :aria-disabled="switching" @pointerenter="preloadTheme" @focus="preloadTheme" @pointerdown="preloadTheme" @click="cycleTheme">

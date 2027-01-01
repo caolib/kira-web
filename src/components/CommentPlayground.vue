@@ -227,9 +227,9 @@ const summaryPoints = [
   height: 100%;
   padding: 16px 22px 20px;
   background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  box-shadow: 0 14px 32px rgb(var(--shadow-rgb) / 8%);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: var(--shadow-print);
 }
 
 .sheet-handle {
@@ -303,8 +303,8 @@ const summaryPoints = [
 }
 
 .summary-bar {
-  border: 1.5px solid var(--accent);
-  border-radius: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
   background: var(--sage);
   overflow: hidden;
 }
@@ -355,7 +355,7 @@ const summaryPoints = [
 
 .compact-rows {
   display: grid;
-  gap: 10px;
+  gap: 14px;
 }
 
 .compact-row {
@@ -377,18 +377,33 @@ const summaryPoints = [
 }
 
 .c-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
   padding: 11px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px 14px 14px 4px;
   background: var(--paper);
 }
 
+.c-card:not(.is-spoiler)::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: -6px;
+  width: 10px;
+  height: 9px;
+  border: inherit;
+  border-width: 0 0 1.5px 1.5px;
+  background: inherit;
+  transform: skewX(-22deg) rotate(-40deg);
+}
+
 .c-card.is-hot {
-  border-color: color-mix(in srgb, var(--hot-accent) 55%, var(--rule));
+  border-color: var(--accent);
+  background: var(--sage);
 }
 
 .c-meta {
@@ -435,7 +450,7 @@ const summaryPoints = [
 }
 
 .c-body.is-hot-text {
-  color: var(--hot-accent);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -454,16 +469,18 @@ const summaryPoints = [
   height: 100%;
   min-height: 68px;
   padding: 10px 12px;
-  background: color-mix(in srgb, var(--sage) 45%, var(--paper));
-  color: var(--muted);
+  background: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, currentColor 9%, transparent) 5px 7px), var(--ink);
+  color: var(--on-ink);
   font-size: 0.75rem;
   line-height: 1.4;
   text-align: center;
 }
 
-.spoiler-cover:hover {
-  background: var(--sage);
-  color: var(--accent);
+.spoiler-cover:hover, .spoiler-cover:focus-visible {
+  background: var(--accent);
+  color: var(--on-accent);
+  outline-offset: -5px;
+  outline-color: currentColor;
 }
 
 .spoiler-opened {

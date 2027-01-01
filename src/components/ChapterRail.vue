@@ -118,33 +118,31 @@ onUnmounted(() => {
   color: var(--muted);
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
-  opacity: 0.72;
-  transition: opacity 160ms ease, color 160ms ease, transform 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
 .rail-item:hover,
 .rail-item:focus-visible {
-  opacity: 1;
   color: var(--accent);
 }
 
 .rail-item.active {
-  opacity: 1;
-  color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
   font-weight: 700;
 }
 
 .rail-pip {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  transform: rotate(45deg);
   border: 1px solid currentColor;
   background: transparent;
   transition: background-color 160ms ease, transform 160ms ease;
 }
 
 .rail-item.active .rail-pip {
-  background: var(--accent);
-  transform: scale(1.25);
+  background: currentColor;
+  transform: rotate(45deg) scale(1.25);
 }
 </style>

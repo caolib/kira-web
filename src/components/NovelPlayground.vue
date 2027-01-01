@@ -221,8 +221,9 @@ function handleProseScroll(event) {
   flex-direction: column;
   gap: 18px;
   padding: 18px 16px;
-  border: 1px solid var(--tag-rule);
-  border-radius: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: var(--shadow-print);
   background: var(--paper);
 }
 
@@ -233,7 +234,7 @@ function handleProseScroll(event) {
 
 .control-block + .control-block {
   padding-top: 14px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px dashed var(--tag-rule);
 }
 
 .control-label {

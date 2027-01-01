@@ -1,0 +1,275 @@
+/* 卷首与篇章共用同一套铅字、卷标和朱红专色。 */
+.home-page h2, .prose-docs h1, .prose-docs h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  -webkit-text-stroke: .025em;
+}
+.eyebrow b {
+  display: inline-block;
+  padding: .24em .85em;
+  color: var(--on-ink);
+  background: var(--ink);
+  font-family: var(--font-mono);
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+}
+.eyebrow .volume { background: var(--accent); color: var(--on-accent); font-size: .9rem; letter-spacing: .055em; }
+.hero {
+  display: grid;
+  grid-template-columns: 44fr 56fr;
+  align-items: center;
+  gap: 1%;
+  padding-block: clamp(38px, 4.2vw, 65px) clamp(40px, 3.6vw, 56px);
+}
+.hero-copy { container-type: inline-size; align-self: start; padding: 2.8% 0 0 1.8%; }
+.hero-copy .eyebrow { font-size: .94rem; }
+#hero-title {
+  margin-block: .35em .48em;
+  font-family: var(--font-body);
+  font-size: min(5.25vw, 4.65rem, 15cqi);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.title-underline { position: relative; display: inline-block; font-size: 1.13em; color: var(--spot); cursor: pointer; }
+.title-underline::after {
+  content: "";
+  position: absolute;
+  inset: 96% 6% auto -3%;
+  height: .18em;
+  background: var(--ink);
+  clip-path: polygon(0 50%, 12% 31%, 5% 31%, 51% 3%, 82% 0, 100% 14%, 91% 22%, 99% 32%, 69% 44%, 98% 69%, 78% 58%, 31% 70%, 5% 100%, 8% 75%, 0 81%);
+}
+.title-underline .tagline-sparkle { color: var(--ink); opacity: 1; }
+.title-underline .tagline-sparkle-1 { --sparkle-size: .19em; left: auto; right: -.06em; top: .24em; color: var(--spot); }
+.title-underline .tagline-sparkle-2 { --sparkle-size: .46em; right: -.38em; top: .38em; }
+.title-underline .tagline-sparkle-3 { --sparkle-size: .22em; right: -.02em; bottom: .12em; color: var(--spot); }
+.title-underline .tagline-sparkle-4 { --sparkle-size: .12em; left: auto; right: -.52em; bottom: .29em; }
+.hero-description { font-size: clamp(1rem, 1.35vw, 1.2rem); letter-spacing: .04em; }
+.hero-actions, .hero-platforms { display: flex; align-items: center; flex-wrap: wrap; }
+.hero-actions { gap: clamp(22px, 2.6vw, 40px); margin-block: 24px; }
+.hero-actions .button { font-size: 1.04rem; padding-inline: 30px; }
+.hero-actions .text-link { font-size: 1rem; font-weight: 700; border-bottom: 2px solid; }
+.hero-platforms { gap: 7px; font: 500 .8rem/1.5 var(--font-mono); color: var(--muted); }
+.hero-platforms span { color: var(--rule); margin-inline: 2px; }
+
+/* 分镜只装饰截图外侧，保留上方的标签与对白空间。 */
+.hero-art { container-type: inline-size; }
+.hero-art-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7%;
+  padding: 60px 7% 68px;
+}
+.hero-cat {
+  position: absolute;
+  top: -1px;
+  left: 42%;
+  width: clamp(72px, 7.2vw, 114px);
+  translate: -50% -81%;
+}
+.reading-note {
+  position: absolute;
+  top: clamp(-38px, -6cqw, -24px);
+  right: 3%;
+  display: grid;
+  place-items: center;
+  width: clamp(100px, 25cqw, 146px);
+  aspect-ratio: 1.75;
+  padding: 0;
+  color: #19181a;
+  background: #fffdf6;
+  font: 900 clamp(14px, 3.6cqw, 21px)/1.18 var(--display);
+  -webkit-text-stroke: .025em;
+  border: max(2px, .5cqw) solid;
+  border-radius: 51% 49% 55% 45% / 56% 49% 51% 44%;
+  box-shadow: .48cqw .65cqw 0;
+  transform: rotate(-9deg);
+  transition: transform 180ms ease;
+}
+.reading-note::before, .reading-note::after {
+  content: "";
+  position: absolute;
+  width: 24%;
+  height: 25%;
+  top: 88%;
+  left: 24%;
+  background: currentColor;
+  clip-path: polygon(30% 0, 0 100%, 100% 0);
+}
+.reading-note::after { background: #fffdf6; transform: translate(3px, -6px); }
+.note-star { position: absolute; right: 0; top: -4%; fill: var(--spot); color: #19181a; }
+.reading-note:hover { transform: rotate(-5deg) scale(1.055); }
+.reading-note.is-flipping span { animation: balloon-pop 250ms ease-out; }
+@keyframes balloon-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.1); } }
+
+/* 第一、二话。背景仅在手机外侧印网点。 */
+.experience-section .section-heading { position: relative; }
+/* 只用两栏之间剩下的宽度，左右各保留原间距的一半。 */
+.plane-trail { position: relative; flex: 1 0 0; min-width: 0; align-self: stretch; margin-inline: -20px; container-type: inline-size; }
+@container (width < 80px) {
+  .plane-trail .ink-doodle { display: none; }
+}
+.plane-trail .ink-doodle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(100%, 20vw, 248px);
+}
+.feature-line { color: var(--accent); font-size: .85rem; }
+.hero-art-field, .comic-spread {
+  background: radial-gradient(ellipse, var(--surface) 22%, transparent 90%), var(--dots), var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: var(--shadow-print);
+}
+.comic-spread { padding-block: 65px; }
+.reading-note-row { padding: 20px; border: 2px solid var(--ink); background: var(--surface); }
+.reading-note-row:first-child { padding-top: 20px; }
+.reading-note-row + .reading-note-row { margin-top: 14px; }
+.note-number, .flow-number { color: var(--accent); font: 700 .9rem var(--font-mono); }
+.reading-flow { position: relative; border-top: 3px solid var(--ink); }
+.flow-inkling {
+  position: absolute;
+  top: -2px;
+  right: 7%;
+  width: clamp(114px, 11vw, 164px);
+  translate: 0 -94%;
+}
+.flow-summary-item { display: grid; grid-template-columns: 1fr auto; align-content: start; border-top: 2px solid var(--ink); }
+.flow-summary-item p { grid-column: 1/-1; }
+.flow-summary-strip { margin-top: 56px; }
+
+/* 第三话的黑底延伸到版心之外，截图和预览仍沿用原始主题。 */
+.wide-section {
+  position: relative;
+  isolation: isolate;
+  --chapter-padding: clamp(50px, 6vw, 94px);
+  padding-top: var(--chapter-padding);
+  color: #fffdf5;
+}
+.wide-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #181719;
+  box-shadow: 0 0 0 100vmax #181719;
+  clip-path: inset(0 -100vmax);
+}
+.wide-section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 24% max(-4%, -18px) 0;
+  background: repeating-conic-gradient(from 13deg, #fffc 0deg .22deg, transparent .27deg 3deg, #fff6 3.1deg 3.22deg, transparent 3.25deg 7deg);
+  mask-image: radial-gradient(ellipse, transparent 50%, black 83%);
+  pointer-events: none;
+}
+.wide-section .eyebrow { color: #fffdf5; }
+.wide-section .eyebrow b { color: #181719; background: var(--wide-accent, #ff806c); }
+.wide-section .section-intro { color: #e1dcd4; }
+.wide-section .section-heading { position: relative; }
+.wide-section .section-heading::after {
+  content: "ドン！";
+  position: absolute;
+  left: 45%;
+  bottom: 15%;
+  transform: rotate(-12deg) skew(-14deg);
+  font: 900 clamp(2rem, 4vw, 4rem) var(--display);
+  color: var(--wide-spot, #ef4636);
+  -webkit-text-stroke: .035em;
+}
+
+/* 第四话与封底 */
+.novel-sketch { justify-self: center; }
+.download-sketch { margin-bottom: 14px; }
+.faq-copy { position: relative; }
+.faq-cat { width: min(50%, 176px); margin: 22px 0 0 10%; }
+.faq-list details[open] { box-shadow: var(--shadow-print); }
+.faq-list summary { font-weight: 600; }
+.faq-list details p { border-top: 1px dashed var(--rule); padding-top: 16px; }
+.footer-top strong { color: var(--ink); font: 900 1.1rem var(--display); }
+.footer-colophon span:last-child { color: var(--accent); font-weight: 900; transform: rotate(-6deg); font-size: 1.15rem; }
+.footer-colophon span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 104px;
+  height: 25px;
+  vertical-align: middle;
+  margin-right: 14px;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 12px, transparent 12px 14px, currentColor 14px 15px, transparent 15px 17px);
+}
+
+/* 附录 */
+.docs-masthead { border-bottom: 2px solid var(--ink); }
+.docs-nav a[aria-current] { position: relative; color: var(--ink); border: 2px solid; background: var(--surface); box-shadow: 3px 3px; }
+.docs-nav a[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 14px;
+  width: 16px;
+  height: 30px;
+  background: var(--spot);
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}
+.docs-nav a[aria-current] svg { visibility: hidden; }
+.docs-support { padding-top: 12px; border-top: 2px solid var(--ink); }
+.prose-docs h1 { width: fit-content; max-width: 100%; padding: .14em .5em; color: var(--on-ink); background: var(--ink); box-shadow: 4px 4px var(--spot); }
+.prose-docs h2 { border-bottom: 2px solid var(--ink); }
+.prose-docs img { border: 2px solid var(--ink); }
+
+@media (min-width: 1600px) {
+  .hero-art-field { --hero-phone-max: 235px; }
+}
+@media (max-width: 1100px) {
+  #hero-title { font-size: 5.65vw; }
+  .hero-actions .button { padding-inline: 18px; }
+  .hero-platforms { gap: 5px; font-size: .74rem; }
+  .novel-header { grid-template-columns: 1fr 22%; }
+  .novel-aside { grid-column: 1/-1; }
+  .wide-section .section-heading::after { display: none; }
+}
+@media (max-width: 920px) {
+  .hero-platforms span { display: none; }
+  .hero-platforms svg:not(:first-child) { margin-left: 5px; }
+  .hero-actions { gap: 16px; }
+  .hero-actions .button { gap: 10px; }
+  .hero-actions .text-link { font-size: .91rem; }
+  .comic-spread { gap: 14px; padding-inline: 16px; }
+}
+@media (max-width: 767px) {
+  .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 32px 34px; }
+  .hero-copy { padding: 0 0 0 2vw; }
+  #hero-title { font-size: min(12.3vw, 4.1rem); }
+  .hero-copy .eyebrow, .eyebrow .volume { font-size: .82rem; }
+  .hero-actions { margin-block: 16px 20px; gap: 26px; }
+  .hero-actions .button { min-height: 48px; padding-inline: 22px; }
+  .hero-art { width: 100%; max-width: 520px; margin-inline: auto; }
+  .hero-art-field { padding-block: 52px 62px; }
+  .hero-cat { width: 64px; }
+  .reading-note { max-width: 114px; font-size: clamp(14px, 3.6cqw, 16px); }
+  .plane-trail { position: absolute; bottom: calc(100% + 10px); right: 3%; width: min(44%, 146px); margin: 0; }
+  .plane-trail .ink-doodle { position: static; width: 100%; translate: none; }
+  .flow-inkling { width: 100px; right: 3%; }
+  .reading-note-row { grid-template-columns: 24px 1fr; gap: 8px; padding-inline: 14px; }
+  .comic-spread { width: 100%; max-width: 540px; margin-inline: auto; padding-block: 62px; }
+  .flow-summary-strip { gap: 24px 16px; margin-top: 36px; }
+  .novel-header { grid-template-columns: 1fr 26%; gap: 10px; }
+  .novel-heading h2 { font-size: min(7vw, 2rem); }
+  .novel-layout { margin-top: 36px; }
+  .novel-spread { margin-block: 45px; }
+  .download-sketch { width: 74px; }
+  .faq-cat { position: absolute; bottom: 0; right: 1%; width: clamp(0px, 100% - 14rem, 110px); margin: 0; }
+  .footer-colophon span:first-child::before { width: 54px; margin-right: 8px; }
+}
+@media (max-width: 374px) {
+  .hero-actions { gap: 18px; }
+  .hero-actions .button { padding-inline: 16px; }
+  .hero-platforms { font-size: .7rem; gap: 4px; }
+  .novel-header { grid-template-columns: 1fr 21%; }
+  .screenshot-tag { padding-inline: 6px; gap: 4px; }
+}

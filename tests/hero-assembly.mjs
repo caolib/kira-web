@@ -76,6 +76,16 @@ async function completeActive(page) {
   for (const id of ids) await complete(page, id)
 }
 
+async function assertNoReplay(page, id) {
+  const count = () => page.evaluate(id => window.__assemblyTest.animations.filter(animation => animation.id.startsWith(`assembly:${id}:`)).length, id)
+  const before = await count()
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await frame(page)
+  await scrollToGroup(page, id)
+  await assertComplete(page, id)
+  assert.equal(await count(), before, `${id} 离开再回来不能重播已生成文字`)
+}
+
 async function scrollToGroup(page, id) {
   await page.locator(groupSelector(id)).evaluate(group => {
     const anchor = [...group.querySelectorAll('[data-assembly-anchor]')].find(element => element.closest('[data-assembly-group]') === group) || group
@@ -134,7 +144,7 @@ async function checkLayers(page, id) {
     assert.ok(layer.width > 0 && layer.height > 0)
     assert.equal(layer.borderWidth, 1, `${id} 选中框应使用 1px 细线`)
     assert.equal(layer.radius, '0px', '选中框没有圆角')
-    assert.deepEqual(rgb(layer.borderColor).slice(0, 3), rgb(layer.brand).slice(0, 3), '选中框应使用品牌绿色')
+    assert.deepEqual(rgb(layer.borderColor).slice(0, 3), rgb(layer.brand).slice(0, 3), '选中框应使用当前主题的强调色')
     const fill = rgb(layer.background)
     assert.deepEqual(fill.slice(0, 3), rgb(layer.borderColor).slice(0, 3), '淡填充与框线应同色')
     assert.ok(fill[3] >= 0.06 && fill[3] <= 0.1, `填充不透明度应约 8%，实际 ${layer.background}`)
@@ -437,7 +447,7 @@ export async function checkPageAssembly(browser, base) {
         await open(page)
         await playing(page, 'hero-title')
         await completeActive(page)
-        const ids = { comic: ['comic-detail', 'comic-bookshelf'], 'reading-flow': ['bookmarks-shot', 'comments-shot'], 'flow-notes': ['flow-01-heading', 'flow-02-heading', 'flow-03-heading', 'flow-04-heading'], wide: ['wide-stack'], novel: ['novel-tags', 'novel-library'], download: ['download-frame', 'download-description'], faq: ['faq-01', 'faq-02'] }[section]
+        const ids = { comic: ['comic-detail', 'comic-bookshelf'], 'reading-flow': ['bookmarks-shot', 'comments-shot'], 'flow-notes': ['flow-01', 'flow-02', 'flow-03', 'flow-04'], wide: ['wide-stack'], novel: ['novel-tags', 'novel-library'], download: ['download-frame', 'download-description'], faq: ['faq-01', 'faq-02'] }[section]
         for (const id of ids) assert.equal(await page.locator(groupSelector(id)).getAttribute('data-assembly-state'), 'waiting', `${id} 未见时不得提前完成`)
         for (const id of ids) {
           await scrollToGroup(page, id)
@@ -447,7 +457,7 @@ export async function checkPageAssembly(browser, base) {
           else if (id === 'download-description') await checkTextProgress(page, id, '.platform-description p', { multiline: true })
           else {
             await checkStroke(page, id)
-            if (id.startsWith('flow-')) await checkTextProgress(page, id, `${groupSelector(id)} h3`)
+            if (id.startsWith('flow-')) await checkTextProgress(page, id, `${groupSelector(id)} p`)
           }
           if (id === 'wide-stack') {
             assert.equal(await page.locator('.screenshot-study').getAttribute('data-rotation'), 'paused', '宽屏截图生成时不能自动轮换')
@@ -477,11 +487,12 @@ export async function checkPageAssembly(browser, base) {
   }
 
   for (const width of [1440, 375]) {
-    await withPage(`${width} 只向下分步滚动即可生成小说标题和段落`, async page => {
-      await open(page)
-      await playing(page, 'hero-title')
-      await completeActive(page)
-      for (const id of ['novel-heading', 'novel-description']) {
+    // 桌面并排时正文可能先进入视口，手机则标题在上。各用新页面测量首次进入的边界。
+    for (const id of ['novel-heading', 'novel-description']) {
+      await withPage(`${width} 只向下分步滚动即可生成 ${id}`, async page => {
+        await open(page)
+        await playing(page, 'hero-title')
+        await completeActive(page)
         const initial = await page.locator(groupSelector(id)).evaluate(element => ({ state: element.dataset.assemblyState, clip: getComputedStyle(element).clipPath, opacity: getComputedStyle(element).opacity }))
         assert.deepEqual(initial, { state: 'waiting', clip: 'none', opacity: '0' }, '直接作为观察目标的待播文字必须保留完整相交几何')
         const edge = await page.locator(groupSelector(id)).evaluate(element => {
@@ -518,14 +529,9 @@ export async function checkPageAssembly(browser, base) {
           break
         }
         assert.equal(reached, true, `${id} 应在下滑300px以内到达可见阈值并播放`)
-      }
-      const before = await page.evaluate(() => window.__assemblyTest.animations.filter(animation => /assembly:novel-(heading|description):/.test(animation.id)).length)
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-      await frame(page)
-      await scrollToGroup(page, 'novel-heading')
-      for (const id of ['novel-heading', 'novel-description']) await assertComplete(page, id)
-      assert.equal(await page.evaluate(() => window.__assemblyTest.animations.filter(animation => /assembly:novel-(heading|description):/.test(animation.id)).length), before, '离开再回来不能重播已生成文字')
-    }, { viewport: { width, height: width === 375 ? 812 : 1000 }, isMobile: width === 375, hasTouch: width === 375 })
+        await assertNoReplay(page, id)
+      }, { viewport: { width, height: width === 375 ? 812 : 1000 }, isMobile: width === 375, hasTouch: width === 375 })
+    }
   }
 
   await withPage('手机下方段落首次真实进入视口才播放', async page => {
@@ -543,12 +549,7 @@ export async function checkPageAssembly(browser, base) {
     await playing(page, id)
     await checkTextProgress(page, id, groupSelector(id), { multiline: true })
     await complete(page, id)
-    const count = await page.evaluate(id => window.__assemblyTest.animations.filter(animation => animation.id.startsWith(`assembly:${id}:`)).length, id)
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-    await frame(page)
-    await scrollToGroup(page, id)
-    assert.equal(await page.locator(groupSelector(id)).getAttribute('data-assembly-state'), 'complete')
-    assert.equal(await page.evaluate(id => window.__assemblyTest.animations.filter(animation => animation.id.startsWith(`assembly:${id}:`)).length, id), count, '滚回已播组不新增动画')
+    await assertNoReplay(page, id)
   }, { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
 
   for (const width of [1440, 375]) {

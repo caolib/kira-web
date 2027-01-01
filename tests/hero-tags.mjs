@@ -20,7 +20,7 @@ const features = {
 }
 
 async function checkLayout(page) {
-  const { tags, images, viewport, layoutStable } = await page.evaluate(() => {
+  const { tags, images, note, viewport, layoutStable } = await page.evaluate(() => {
     const quad = element => {
       const box = element.getBoundingClientRect()
       const style = getComputedStyle(element)
@@ -41,6 +41,7 @@ async function checkLayout(page) {
     captions.forEach(element => { element.style.display = '' })
     return {
     viewport: innerWidth, layoutStable,
+    note: quad(document.querySelector('.hero-art .reading-note')),
     tags: [...document.querySelectorAll('.screenshot-tag-slot')].flatMap(slot => [...slot.querySelectorAll('.screenshot-tag')].map(tag => ({
       id: slot.dataset.shotTag,
       text: tag.textContent.trim(),
@@ -78,6 +79,7 @@ async function checkLayout(page) {
     assert.equal(tag.pointerEvents, 'none')
     assert.ok(tag.box.left >= 0 && tag.box.right <= viewport + 1, `${tag.id} 标签不越出视口`)
     // 用旋转后的实际四边形检查，包含向上浮动 6px；外接矩形会把倾斜截图角落的留白误报为遮挡。
+    assert.ok(!overlaps(swept(tag.quad), note), `${tag.id}:${tag.text} 不能遮挡首屏对白`)
     for (const image of images) assert.ok(!overlaps(swept(tag.quad), image.quad), `${tag.id}:${tag.text} 不能遮挡 ${image.id} 截图`)
     for (const other of tags.slice(index + 1)) assert.ok(!overlaps(swept(tag.quad), swept(other.quad)), `${tag.id}:${tag.text} 与 ${other.id}:${other.text} 不重叠`)
   }
@@ -198,7 +200,9 @@ export async function checkHeroTags(browser, base) {
       await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
       await state(page, 'playing')
 
-      await page.locator('#experience .comic-spread').scrollIntoViewIfNeeded()
+      // 仅让下一组可见时，小屏上方仍可能露出首屏截图。
+      await page.locator('#experience .comic-spread').evaluate(element => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
+      assert.ok(await page.locator('.hero-art-field').evaluate(element => element.getBoundingClientRect().bottom <= 0), '首屏截图应已滚出视口')
       await state(page, 'playing', 'detail')
       await assertPaused(page)
       for (const id of ['bookmarks', 'comments']) {

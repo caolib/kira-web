@@ -20,6 +20,135 @@ export async function checkThemes(browser, base) {
   }
   const settled = page => page.waitForFunction(() => !document.documentElement.classList.contains('theme-transition'))
   const overflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '主题页面不应横向溢出')
+  async function checkAccent(page, id) {
+    await page.locator(`html[data-accent="${id}"] .swatches [data-accent="${id}"][aria-pressed="true"]`).waitFor({ state: 'attached' })
+    const selected = page.locator('.swatches [aria-pressed="true"]')
+    assert.equal(await selected.count(), 1)
+    assert.equal(await selected.locator('svg').count(), 1)
+    assert.equal(await page.locator('.accent-trigger').getAttribute('aria-label'), `主题色设置，当前${(await selected.textContent()).trim()}`)
+    const spot = await selected.locator('span').evaluate(el => getComputedStyle(el).backgroundColor)
+    assert.equal(await page.locator('.accent-chip').evaluate(el => getComputedStyle(el).backgroundColor), spot)
+    assert.equal(await page.locator('.title-underline').evaluate(el => getComputedStyle(el).color), spot)
+    assert.equal(await page.locator('.hero-cat [fill="var(--spot)"]').first().evaluate(el => getComputedStyle(el).fill), spot)
+  }
+
+  await scenario('八色明暗色板、键盘选择、焦点返回与恢复默认', async page => {
+    await gotoReady(page, base)
+    const trigger = page.locator('.accent-trigger')
+    const panel = page.locator('#accent-panel')
+    assert.equal(await trigger.innerText(), '')
+    assert.ok(await trigger.locator('.accent-chip').isVisible())
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(await page.evaluate(() => localStorage.getItem('kira:accent')), null)
+    await checkAccent(page, 'red')
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await panel.waitFor()
+    await page.keyboard.press('Tab')
+    assert.ok(await panel.getByRole('button', { name: '恢复默认' }).evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Space')
+    await checkAccent(page, 'orange')
+    await page.keyboard.press('Escape')
+    assert.ok(await panel.isHidden())
+    assert.ok(await trigger.evaluate(el => el === document.activeElement))
+    await trigger.click()
+    const swatches = panel.locator('.swatches button')
+    const palette = () => swatches.locator('span').evaluateAll(items => items.map(el => getComputedStyle(el).backgroundColor))
+    const ids = await swatches.evaluateAll(items => items.map(el => el.dataset.accent))
+    assert.equal(ids.length, 8)
+    const light = await palette()
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await state(page, 'system', scheme)
+      const colors = await palette()
+      assert.equal(new Set(colors).size, 8)
+      if (scheme === 'dark') assert.ok(colors.every((color, i) => color !== light[i]))
+      for (const id of ids) {
+        await panel.locator(`[data-accent="${id}"]`).click()
+        await checkAccent(page, id)
+        assert.deepEqual(await palette(), colors, '换色不能改变其他色块')
+        assert.equal(await page.evaluate(() => localStorage.getItem('kira:accent')), id)
+      }
+      assert.equal(await page.evaluate(() => localStorage.getItem('kira:theme')), null)
+    }
+    await page.locator('.nav-github').focus()
+    assert.ok(await panel.isHidden())
+    await trigger.click()
+    await page.locator('.hero-description').click()
+    assert.ok(await panel.isHidden())
+    await page.locator('.theme-button').click()
+    await state(page, 'dark', 'dark')
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitForPageReady(page)
+    await checkAccent(page, 'pink')
+    await trigger.click()
+    await panel.getByRole('button', { name: '恢复默认' }).click()
+    await checkAccent(page, 'red')
+    assert.equal(await page.evaluate(() => localStorage.getItem('kira:accent')), 'red')
+    assert.equal(await page.evaluate(() => localStorage.getItem('kira:theme')), 'dark')
+  })
+
+  await scenario('320px 手机导航互斥、点击区域、放大字号和滚动时保持展开', async page => {
+    await gotoReady(page, base)
+    const trigger = page.locator('.accent-trigger')
+    const menu = page.locator('.menu-button')
+    const panel = page.locator('#accent-panel')
+    assert.equal(await trigger.innerText(), '')
+    assert.ok(await trigger.locator('.accent-chip').isVisible())
+    await menu.tap()
+    await page.locator('#mobile-nav').waitFor()
+    await trigger.tap()
+    await panel.waitFor()
+    await page.locator('#mobile-nav').waitFor({ state: 'hidden' })
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+    for (const size of [100, 200]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}%` }, size)
+      await overflow(page)
+      assert.ok(await panel.evaluate(el => {
+        const box = el.getBoundingClientRect()
+        return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight && el.scrollWidth <= el.clientWidth
+      }))
+      const actions = page.locator('.accent-trigger, .nav-actions > a, .nav-actions > button')
+      assert.ok(await actions.evaluateAll(items => {
+        const boxes = items.map(el => el.getBoundingClientRect())
+        return boxes.every((box, i) => box.width >= 44 && box.height >= 44 && box.right <= innerWidth &&
+          Math.abs(box.top - boxes[0].top) < 2 && (!i || box.left >= boxes[i - 1].right))
+      }))
+      assert.ok(await panel.locator('button').evaluateAll(items => items.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44)))
+    }
+    await panel.locator('[data-accent="blue"]').tap()
+    await checkAccent(page, 'blue')
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
+    await page.waitForFunction(() => window.scrollY >= 400)
+    assert.ok(await panel.evaluate(el => el.getBoundingClientRect().top > 0 && !el.closest('.is-hidden')))
+    await menu.tap()
+    await page.locator('#mobile-nav').waitFor()
+    assert.ok(await panel.isHidden())
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+  }, { viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true })
+
+  await scenario('主站和分享页实时同步主题色，清空存储后回到自动与朱红', async (page, context) => {
+    await gotoReady(page, base)
+    const share = await context.newPage()
+    await gotoReady(share, `${base}/c/?w=invalid.value`)
+    assert.equal(await share.locator('.accent-trigger').count(), 0)
+    await page.locator('.accent-trigger').click()
+    await page.locator('.swatches [data-accent="blue"]').click()
+    await share.locator('html[data-accent="blue"]').waitFor()
+    assert.equal(await share.locator('.button-secondary').evaluate(el => getComputedStyle(el).color),
+      await page.locator('.hero-actions .button').evaluate(el => getComputedStyle(el).backgroundColor))
+    await page.locator('.theme-button').click()
+    await state(share, 'dark', 'dark')
+    await checkAccent(page, 'blue')
+    await share.evaluate(() => localStorage.setItem('kira:accent', 'green'))
+    await checkAccent(page, 'green')
+    await state(page, 'dark', 'dark')
+    await share.evaluate(() => localStorage.clear())
+    await checkAccent(page, 'red')
+    await state(page, 'system', 'light')
+  })
 
   for (const [width, height] of [[1440, 1000], [375, 812], [320, 740], [812, 375]]) {
     await scenario(`${width} 自动、循环选择、刷新、全站深色与图片`, async (page, context) => {
@@ -122,7 +251,10 @@ export async function checkThemes(browser, base) {
   }
 
   await scenario('应用脚本加载前即恢复深色，首屏不闪浅色', async page => {
-    await page.addInitScript(() => localStorage.setItem('kira:theme', 'dark'))
+    await page.addInitScript(() => {
+      localStorage.setItem('kira:theme', 'dark')
+      localStorage.setItem('kira:accent', 'purple')
+    })
     let release
     const gate = new Promise(resolve => { release = resolve })
     await page.route(/\/(assets\/index-[^/]+\.js|src\/main\.js)(\?.*)?$/, async route => {
@@ -132,11 +264,13 @@ export async function checkThemes(browser, base) {
     try {
       await page.goto(base, { waitUntil: 'commit' })
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+      assert.equal(await page.locator('html').getAttribute('data-accent'), 'purple')
       assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(28, 30, 29)')
       assert.equal(await page.locator('.theme-button').count(), 0)
     } finally { release() }
     await page.locator('.theme-button').waitFor()
     await state(page, 'dark', 'dark')
+    await checkAccent(page, 'purple')
   })
 
   for (const width of [1440, 375]) {
@@ -178,6 +312,8 @@ export async function checkThemes(browser, base) {
         await button.evaluate(el => { el.click(); el.click() })
         assert.equal(await page.locator('html').getAttribute('data-theme-mode'), mode)
         assert.equal(await page.evaluate(() => window.__themeAnimations.length), index + 1)
+        await page.evaluate(() => window.kiraTheme.setAccent('teal'))
+        assert.equal(await page.evaluate(() => window.__themeAnimations.at(-1).animation.playState), 'paused', '换色不应取消明暗动画')
         await captureScreenshot(page, { path: `artifacts/theme-transition-${mode}-${width}.png` })
         await page.evaluate(() => window.__themeAnimations.at(-1).animation.finish())
         await settled(page)
@@ -221,6 +357,12 @@ export async function checkThemes(browser, base) {
         }
       }, failure)
       await gotoReady(page, base)
+      if (failure === 'storage') {
+        await checkAccent(page, 'red')
+        await page.locator('.accent-trigger').click()
+        await page.locator('.swatches [data-accent="amber"]').click()
+        await checkAccent(page, 'amber')
+      }
       const button = page.locator('.theme-button')
       await button.click()
       await state(page, 'dark', 'dark')
@@ -229,6 +371,7 @@ export async function checkThemes(browser, base) {
       await state(page, 'light', 'light')
       await settled(page)
       assert.equal(await button.getAttribute('aria-disabled'), 'false')
+      if (failure === 'storage') await checkAccent(page, 'amber')
     }, { reducedMotion: failure === 'storage' ? 'reduce' : 'no-preference' })
   }
 

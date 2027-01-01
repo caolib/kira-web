@@ -68,7 +68,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', onOutside))
       <span>{{ selected?.label }}</span><ChevronDown :size="17" aria-hidden="true" />
     </button>
     <ul v-if="open" id="architecture-options" class="architecture-options" role="listbox" aria-label="安装包架构">
-      <li v-for="(option, index) in options" :id="`architecture-option-${index}`" :key="option.arch" role="option" tabindex="-1" :aria-selected="option.arch === modelValue" :class="{ active: active === index }" @pointerenter="active = index" @click="choose(index)">
+      <li v-for="(option, index) in options" :id="`architecture-option-${index}`" :key="option.arch" role="option" tabindex="-1" :aria-selected="option.arch === modelValue" :class="{ active: active === index }" @pointermove="active = index" @click="choose(index)">
         <span class="architecture-option-copy"><span>{{ option.label }}</span><small>{{ option.description }}</small></span><Check v-if="option.arch === modelValue" :size="16" aria-hidden="true" />
       </li>
     </ul>

@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, MessageCircle } from '@/icons'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown } from '@/icons'
 import ImagePreview from './ImagePreview.vue'
+import InkDoodle from './InkDoodle.vue'
 import { useDocs } from '@/composables/useDocs'
 import { site } from '@/content/site'
 
@@ -121,7 +122,7 @@ function goHeading(id) {
 <template>
   <div class="container docs-shell">
     <div class="docs-masthead">
-      <p class="eyebrow"><BookOpen :size="16" aria-hidden="true" /> THE KIRA HANDBOOK / 使用指南</p>
+      <p class="eyebrow"><BookOpen :size="16" aria-hidden="true" /> 附录 / 使用指南</p>
       <a class="text-link" href="#"><ArrowLeft :size="15" aria-hidden="true" /> 返回首页</a>
     </div>
     <div class="docs-layout">
@@ -139,7 +140,7 @@ function goHeading(id) {
           </a>
         </nav>
         <div class="docs-support">
-          <MessageCircle :size="22" :stroke-width="1.5" aria-hidden="true" />
+          <InkDoodle motif="paws" width="68" />
           <h2>还需要一点帮助？</h2>
           <p>和同样喜欢阅读的人<br />一起聊聊。</p>
           <a class="text-link" :href="site.qqChannelUrl" target="_blank" rel="noopener noreferrer">

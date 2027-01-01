@@ -14,9 +14,10 @@ root = Path(args.root)
 out = root / "public" / "fonts"
 out.mkdir(parents=True, exist_ok=True)
 
-text_files = [root / "index.html", root / "public/c/index.html"]
-text_files += [p for p in (root / "src").rglob("*") if p.suffix in {".vue", ".js", ".md"}]
-text = "".join(p.read_text(encoding="utf-8") for p in text_files)
+text_files = [root / "index.html", root / "public/c/index.html", root / "public/theme.js"]
+text_files += [p for p in (root / "src").rglob("*") if p.suffix in {".vue", ".js", ".md", ".css"}]
+# Chromium also looks up the default list marker when a theme change restyles lists.
+text = "•" + "".join(p.read_text(encoding="utf-8") for p in text_files)
 source = TTFont(args.chinese)
 coverage = {cp for cp in source.getBestCmap() if cp > 0x024F}
 common = coverage & {ord(char) for char in text}
