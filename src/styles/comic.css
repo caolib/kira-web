@@ -1,8 +1,8 @@
-/* 卷首与篇章共用同一套铅字、卷标和朱红专色。 */
+/* 各页面大标题沿用首屏的汉仪有圆。 */
 .home-page h2, .prose-docs h1, .prose-docs h2 {
-  font-family: var(--display);
-  font-weight: 900;
-  -webkit-text-stroke: .025em;
+  font-family: var(--font-body);
+  font-weight: 700;
+  -webkit-text-stroke: 0;
 }
 .eyebrow b {
   display: inline-block;
