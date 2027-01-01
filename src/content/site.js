@@ -17,6 +17,7 @@ export const site = {
   releasesUrl: 'https://github.com/caolib/kira/releases',
   iosReleasesUrl: 'https://github.com/caolib/kira/releases/tag/ios-build',
   releaseManifestUrl: 'https://gh-proxy.org/https://github.com/caolib/kira/releases/latest/download/release.json',
+  releaseApiUrl: 'https://api.github.com/repos/caolib/kira/releases/latest',
   downloadMirrorPrefix: 'https://gh-proxy.org/',
   qqChannelUrl: 'https://pd.qq.com/s/63qy59nir2',
   logo: '/logo.png',
@@ -34,7 +35,7 @@ export const site = {
   ],
   faqs: [
     { question: 'Kira 是什么？', answer: 'Kira 是漫画与轻小说阅读客户端，支持访问拷贝漫画、热辣漫画等第三方内容。它不是内容平台，内容与服务可用性取决于对应来源。' },
-    { question: '可以在哪些设备上使用？', answer: '主要维护 Android 与 iOS，GitHub Releases 也提供 Windows 安装包和实验性 Linux x64 安装包。iOS 提供未签名 IPA，需自行重签后安装；其他平台的构建情况可到 QQ 频道了解。' },
+    { question: '可以在哪些设备上使用？', answer: '主要维护 Android 与 iOS，GitHub Releases 也提供 macOS 通用 DMG、Windows 安装包和实验性 Linux x64 安装包。iOS 提供未签名 IPA，需自行重签后安装；其他平台的构建情况可到 QQ 频道了解。' },
     { question: '朋友分享的漫画，要怎么打开？', answer: '安装 Kira 后，用系统浏览器打开分享链接，再点击“在 Kira 中打开”。如果聊天应用内打不开，换用系统浏览器即可再次尝试。' },
     { question: '遇到登录或使用问题怎么办？', answer: '先查看使用指南中的下载、登录与 AI 配置说明。如果仍然无法解决，可以到 GitHub 提交问题，或加入 QQ 频道交流。请勿公开账号令牌等敏感信息。' },
   ],

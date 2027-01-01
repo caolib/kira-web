@@ -37,11 +37,12 @@ const platformDescription = computed(() => ({
   ios: { title: '把阅读装进口袋。', text: '直接下载 iOS 安装包。IPA 未签名，需自行重签后安装。' },
   windows: { title: '在大一点的屏幕上，接着读。', text: '下载 Windows 安装包，按提示安装，就可以接着读。具体兼容要求请查看对应版本说明。' },
   linux: { title: '在桌面上，也能接着读。', text: '实验性 x86_64 安装包，解压后运行。具体依赖与兼容情况请查看对应版本说明。' },
+  macos: { title: '在大一点的屏幕上，接着读。', text: '下载 macOS 通用安装包（DMG），同时支持 Apple 芯片与 Intel Mac。具体兼容性请查看对应版本说明。' },
 })[platform.value])
 const androidArch = ref('arm64-v8a')
 const useMirror = ref(false)
 const mirrorHost = new URL(site.downloadMirrorPrefix).hostname
-const { release, status: releaseStatus, reload: reloadRelease } = useReleaseManifest(site.releaseManifestUrl, site.repoUrl)
+const { release, status: releaseStatus, reload: reloadRelease } = useReleaseManifest(site.releaseManifestUrl, site.repoUrl, site.releaseApiUrl, site.downloadMirrorPrefix)
 const releaseAssets = computed(() => release.value?.assets.filter(asset => asset.platform === platform.value) || [])
 const selectedAsset = computed(() => (platform.value === 'android' && releaseAssets.value.find(asset => asset.arch === androidArch.value)) || releaseAssets.value[0] || null)
 watch(releaseStatus, () => finishGroup('download-frame'), { flush: 'sync' })
@@ -105,7 +106,7 @@ onUnmounted(() => {
           <a class="button" href="#download">下载 Kira <ArrowDown :size="18" aria-hidden="true" /></a>
           <a class="text-link" href="#experience">翻开看看 <ArrowRight :size="18" aria-hidden="true" /></a>
         </div>
-        <p class="hero-platforms" data-assembly-group="hero-platforms" data-build="lines"><Android :size="14" aria-hidden="true" /> Android <span>/</span> <Apple :size="14" aria-hidden="true" /> iOS <span>/</span><Windows :size="12" aria-hidden="true" /> Windows <span>/</span><Linux :size="14" aria-hidden="true" /> Linux</p>
+        <p class="hero-platforms" data-assembly-group="hero-platforms" data-build="lines"><Android :size="14" aria-hidden="true" /> Android <span>/</span> <Apple :size="14" aria-hidden="true" /> iOS <span>/</span><Apple :size="14" aria-hidden="true" /> macOS <span>/</span><Windows :size="12" aria-hidden="true" /> Windows <span>/</span><Linux :size="14" aria-hidden="true" /> Linux</p>
       </div>
       <div class="hero-art">
         <div ref="heroArtRoot" class="hero-art-field">
@@ -251,6 +252,7 @@ onUnmounted(() => {
           <legend>选择你的设备</legend>
           <label :class="{ selected: platform === 'android' }"><input v-model="platform" type="radio" name="platform" value="android" /><Android :size="20" aria-hidden="true" /> Android</label>
           <label :class="{ selected: platform === 'ios' }"><input v-model="platform" type="radio" name="platform" value="ios" /><Apple :size="20" aria-hidden="true" /> iOS</label>
+          <label :class="{ selected: platform === 'macos' }"><input v-model="platform" type="radio" name="platform" value="macos" /><Apple :size="20" aria-hidden="true" /> macOS</label>
           <label :class="{ selected: platform === 'windows' }"><input v-model="platform" type="radio" name="platform" value="windows" /><Windows :size="18" aria-hidden="true" /> Windows</label>
           <label :class="{ selected: platform === 'linux' }"><input v-model="platform" type="radio" name="platform" value="linux" /><Linux :size="20" aria-hidden="true" /> Linux</label>
         </fieldset>

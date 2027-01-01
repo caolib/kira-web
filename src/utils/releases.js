@@ -10,6 +10,9 @@ const packages = {
   linux: {
     x64: { label: 'Linux x64', order: 0 },
   },
+  macos: {
+    universal: { label: 'Universal', description: '通用二进制，同时支持 Intel 与 Apple 芯片', order: 0 },
+  },
   ios: {
     arm64: { label: 'ARM64', order: 0 },
   },
@@ -18,6 +21,7 @@ const packages = {
 const nameBuilders = {
   windows: (data, asset) => `kira-${data.tag}-${data.build_number}-windows-${asset.arch}-setup.exe`,
   linux: (data, asset) => `kira-${data.version}+${data.build_number}-linux-${asset.arch}.tar.gz`,
+  macos: data => `kira-${data.version}+${data.build_number}-macos-universal.dmg`,
   ios: data => `kira-${data.version}+${data.build_number}-ios-unsigned.ipa`,
 }
 
@@ -44,6 +48,62 @@ export function parseReleaseManifest(data, repoUrl) {
   }).sort((a, b) => a.order - b.order)
 
   return { version: data.version, tag: data.tag, assets }
+}
+
+// GitHub Releases API 支持浏览器 CORS（直连 release.json 附件没有 CORS 头）。
+// 按已知平台与命名规则匹配 API 附件，还原成清单结构后走同一套校验。
+export function releaseManifestFromGithubApi(payload, repoUrl) {
+  const tag = payload?.tag_name
+  const match = typeof tag === 'string' && tag.match(/^v(\d+\.\d+\.\d+)$/)
+  if (!match || payload.draft !== false || payload.prerelease !== false ||
+      payload.html_url !== `${repoUrl}/releases/tag/${tag}` || !Array.isArray(payload.assets)) {
+    throw new Error('Invalid GitHub release')
+  }
+  const version = match[1]
+  const byName = new Map()
+  for (const asset of payload.assets) {
+    if (asset && typeof asset.name === 'string' && typeof asset.size === 'number' &&
+        typeof asset.browser_download_url === 'string' && typeof asset.digest === 'string') {
+      byName.set(asset.name, asset)
+    }
+  }
+  let buildNumber = null
+  for (const asset of payload.assets) {
+    if (!asset || typeof asset.name !== 'string') continue
+    const isApk = asset.name.startsWith(`kira-${tag}-`) && asset.name.endsWith('.apk')
+    const isOther = asset.name.startsWith(`kira-${version}+`) &&
+      (asset.name.endsWith('-ios-unsigned.ipa') || asset.name.endsWith('-linux-x64.tar.gz') || asset.name.endsWith('-macos-universal.dmg'))
+    if (!isApk && !isOther) continue
+    const rest = asset.name.slice(isApk ? `kira-${tag}-`.length : `kira-${version}+`.length)
+    const digits = rest.slice(0, rest.indexOf('-'))
+    if (/^[1-9]\d*$/.test(digits)) {
+      buildNumber = Number(digits)
+      break
+    }
+  }
+  if (!Number.isSafeInteger(buildNumber) || buildNumber <= 0) throw new Error('Invalid GitHub release build')
+  const meta = { version, tag, build_number: buildNumber }
+  const assets = []
+  for (const [platform, variants] of Object.entries(packages)) {
+    for (const arch of Object.keys(variants)) {
+      const item = { platform, arch }
+      const name = (nameBuilders[platform] ?? ((data, entry) => `kira-${data.tag}-${data.build_number}-${entry.arch}.apk`))(meta, item)
+      const asset = byName.get(name)
+      if (!asset) continue
+      assets.push({
+        name,
+        platform,
+        arch,
+        size: asset.size,
+        download_url: asset.browser_download_url,
+        sha256: asset.digest.startsWith('sha256:') ? asset.digest.slice(7) : '',
+      })
+    }
+  }
+  return parseReleaseManifest({
+    schema_version: 1, version, tag, build_number: buildNumber,
+    release_url: `${repoUrl}/releases/tag/${tag}`, assets,
+  }, repoUrl)
 }
 
 export function formatAssetSize(bytes) {

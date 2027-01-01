@@ -1,43 +1,67 @@
 import { onScopeDispose, ref } from 'vue'
-import { parseReleaseManifest } from '../utils/releases.js'
+import { parseReleaseManifest, releaseManifestFromGithubApi } from '../utils/releases.js'
 
-export function useReleaseManifest(url, repoUrl) {
+const TIMEOUT_MS = 12000
+
+// 请求顺序：镜像清单 -> GitHub 官方 Releases API（支持浏览器 CORS）-> 镜像清单重试一次。
+export function useReleaseManifest(url, repoUrl, apiUrl, mirrorPrefix = 'https://gh-proxy.org/') {
   const release = ref(null)
   const status = ref('loading')
   let controller = null
-  let timer = null
   let disposed = false
 
-  async function reload() {
-    if (controller || disposed) return
+  const directManifestUrl = url.startsWith(mirrorPrefix) ? url.slice(mirrorPrefix.length) : url
+  const sources = [
+    { kind: 'manifest', url: `${mirrorPrefix}${directManifestUrl}` },
+    { kind: 'api', url: apiUrl },
+    { kind: 'manifest', url: `${mirrorPrefix}${directManifestUrl}` },
+  ]
+
+  async function fetchSource(source, signal) {
+    const response = await fetch(source.url, { signal, credentials: 'omit', cache: 'no-store' })
+    if (!response.ok) throw new Error(`Release manifest: HTTP ${response.status}`)
+    const data = await response.json()
+    return source.kind === 'api'
+      ? releaseManifestFromGithubApi(data, repoUrl)
+      : parseReleaseManifest(data, repoUrl)
+  }
+
+  async function load() {
     release.value = null
     status.value = 'loading'
-    controller = new AbortController()
-    const request = controller
-    timer = setTimeout(() => request.abort(), 12000)
-    try {
-      const response = await fetch(url, { signal: request.signal, credentials: 'omit', cache: 'no-store' })
-      if (!response.ok) throw new Error(`Release manifest: HTTP ${response.status}`)
-      const manifest = parseReleaseManifest(await response.json(), repoUrl)
-      if (!disposed) {
-        release.value = manifest
-        status.value = 'ready'
+    for (const source of sources) {
+      if (disposed) return
+      const request = new AbortController()
+      controller = request
+      const timer = setTimeout(() => request.abort(), TIMEOUT_MS)
+      try {
+        const manifest = await fetchSource(source, request.signal)
+        if (!disposed) {
+          release.value = manifest
+          status.value = 'ready'
+        }
+        return
+      } catch {
+        // 单个源失败继续下一个源；离开页面或手动中止则不继续。
+        if (disposed) return
+      } finally {
+        clearTimeout(timer)
+        if (controller === request) controller = null
       }
-    } catch {
-      // 网络、跨域、超时或清单错误均不展示旧链接，也不回退到发布页。
-      if (!disposed) status.value = 'error'
-    } finally {
-      clearTimeout(timer)
-      controller = null
     }
+    if (!disposed) status.value = 'error'
+  }
+
+  function reload() {
+    if (controller || disposed) return Promise.resolve()
+    return load()
   }
 
   onScopeDispose(() => {
     disposed = true
-    clearTimeout(timer)
     controller?.abort()
   })
-  void reload()
+  void load()
 
   return { release, status, reload }
 }

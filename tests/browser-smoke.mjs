@@ -10,6 +10,27 @@ async function checkOverflow(page, label) {
   assert.ok(size.content <= size.viewport + 1, `${label} 横向溢出: ${JSON.stringify(size)}`)
 }
 
+async function checkChapterPosition(page, id) {
+  const { top, header } = await page.locator(`#${id}`).evaluate(section => ({
+    top: Math.min(...[...section.querySelectorAll('.section-heading, .novel-header, .download-copy, .download-panel')]
+      .map(element => element.getBoundingClientRect().top)),
+    header: document.querySelector('.site-header').offsetHeight,
+  }))
+  assert.ok(top >= header && top <= header + 32, `${id} 正文起点 ${top}px 应紧邻顶栏预留区 ${header}px`)
+}
+
+async function checkPackageName(page) {
+  const link = page.locator('.download-cta')
+  const name = decodeURIComponent(new URL(await link.getAttribute('href')).pathname.split('/').pop())
+  assert.equal(await link.locator('.download-asset-copy > span').innerText(), name, '按钮应显示下载地址对应的完整文件名')
+}
+
+async function checkAndroidRow(page) {
+  const picker = await page.locator('.architecture-trigger').boundingBox()
+  const mirror = await page.locator('.download-source-toggle').boundingBox()
+  assert.ok(picker.x + picker.width < mirror.x && Math.abs(picker.y - mirror.y) <= 2, 'Android 架构和镜像按钮应左右同排且互不遮挡')
+}
+
 async function checkPreviewFit(page, label) {
   const regions = await page.locator('.image-preview, .image-preview-panel, .image-preview-viewport').evaluateAll(elements => elements.map(el => ({ height: el.clientHeight, content: el.scrollHeight, width: el.clientWidth, contentWidth: el.scrollWidth })))
   assert.ok(regions.every(region => region.content <= region.height + 1 && region.contentWidth <= region.width + 1), `${label} 不应需要滚动: ${JSON.stringify(regions)}`)
@@ -28,13 +49,33 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
     await checkOverflow(page, `${width} 首页`)
     assert.equal(await page.title(), 'Kira — 让日常闪闪发光')
     assert.equal(await page.locator('#hero-title').textContent(), '翻开故事，让平凡的日常闪闪发光。')
+    const titleFonts = await page.locator('#hero-title, #hero-title .title-underline').evaluateAll(elements =>
+      elements.map(element => getComputedStyle(element).fontFamily.split(',')[0].replaceAll('"', '')))
+    assert.deepEqual(titleFonts, ['HY YouYuan', 'HY YouYuan'], '主标题和强调文字都优先使用汉仪有圆')
+    const heroShots = page.locator('#hero-top .phone-shot img')
+    assert.deepEqual(await heroShots.evaluateAll(images => images.map(image => image.dataset.screenshotId)), ['discover', 'reader'], '首屏展示漫画首页和阅读界面的应用截图')
+    await heroShots.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+    const line = page.locator('#cover-line')
+    const firstLine = await line.textContent()
+    await page.getByRole('button', { name: '切换漫画对白' }).click()
+    assert.notEqual(await line.textContent(), firstLine, '点击气泡应切换对白')
     assert.equal(await page.locator('#reading-flow .phone-shot').count(), 2, '书签和评论截图归入同一部分')
-    assert.equal(await page.locator('#reading-flow .reading-note-row').count(), 4, '续读、合并、总结和疑似剧透沿用编号说明')
-    assert.equal(await page.locator('#reading-flow ul').count(), 0)
+    assert.deepEqual(await page.locator('#reading-flow .flow-number').allTextContents(), ['01', '02', '03', '04'], '续读、合并、总结和疑似剧透沿用编号说明')
+    assert.equal(await page.locator('#reading-flow ul:not(.summary-body ul)').count(), 0, '功能说明不应重复渲染成列表')
+    assert.equal(await page.locator('#reading-flow .summary-body li').count(), 3, 'AI 总结展示三条要点')
+    const spoiler = page.getByRole('button', { name: '点击查看疑似剧透评论' })
+    assert.equal(await page.locator('.spoiler-opened').count(), 0)
+    await spoiler.click()
+    assert.ok(await page.locator('.spoiler-opened .c-body').isVisible())
+    await page.getByRole('button', { name: '遮挡', exact: true }).click()
+    assert.ok(await spoiler.isVisible())
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await page.waitForFunction(() => scrollY === 0 && document.querySelector('.site-header:not(.is-hidden) .header-surface')?.getBoundingClientRect().top >= -0.1)
     const actions = await page.locator('.nav-actions > a, .nav-actions > button').evaluateAll(elements => elements
       .filter(element => element.getClientRects().length)
       .map(element => { const { x, y, width, height } = element.getBoundingClientRect(); return { x, y, width, height } }))
     assert.equal(actions.length, width < 768 ? 4 : 3, `${width} 顶部图标数量`)
+    assert.equal(actions[0].y, (await page.locator('.site-header .brand').boundingBox()).y, `${width} 品牌与顶部图标应保持同一行`)
     const qq = page.locator('.nav-github + .nav-qq')
     assert.ok(await qq.isVisible(), `${width} QQ 图标应位于 GitHub 右侧且直接可见`)
     assert.equal(await qq.innerText(), '')
@@ -47,7 +88,6 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
     assert.equal(popup.url(), site.qqChannelUrl, `${width} QQ 图标应打开 QQ 频道`)
     assert.equal(await popup.evaluate(() => window.opener), null)
     await popup.close()
-    assert.equal(actions[0].y, (await page.locator('.site-header .brand').boundingBox()).y, `${width} 品牌与顶部图标应保持同一行`)
     for (const [index, action] of actions.entries()) {
       assert.ok(action.width >= 44 && action.height >= 44, `${width} 顶部图标点击区域至少 44px`)
       if (index === 0) continue
@@ -96,13 +136,57 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
     await page.getByRole('link', { name: '下载 Kira', exact: true }).first().click()
     await page.locator('#download').waitFor()
     await page.locator('.download-cta').waitFor()
+    await checkChapterPosition(page, 'download')
+    if (width === 1440) {
+      const chapters = ['experience', 'reading-flow', 'wide-spread', 'novel-corner', 'download']
+      for (const index of [3, 2, 1, 0]) {
+        await page.locator('.rail-item').nth(index + 1).click()
+        await checkChapterPosition(page, chapters[index])
+      }
+      await page.locator('.rail-item').first().click()
+      assert.equal(await page.evaluate(() => scrollY), 0)
+      for (const [index, chapter] of chapters.entries()) {
+        await page.locator('.rail-item').nth(index + 1).click()
+        await checkChapterPosition(page, chapter)
+      }
+    }
+    const mirrorGuide = page.locator('.mirror-guide')
+    const mirrorPointer = page.locator('.mirror-pointer')
+    assert.equal(await mirrorGuide.locator('.mirror-guide-copy').textContent(), '下载失败？先试试镜像喵！')
+    assert.equal(await mirrorPointer.getAttribute('viewBox'), '0 0 138 80', '镜像提示使用顶部同款探头猫')
+    const mirrorGeometry = await mirrorPointer.evaluate((pointer, button) => {
+      const p = pointer.getBoundingClientRect()
+      const b = button.getBoundingClientRect()
+      const bubble = pointer.parentElement.querySelector('.mirror-guide-copy').getBoundingClientRect()
+      return {
+        pointerEvents: getComputedStyle(pointer).pointerEvents,
+        color: getComputedStyle(pointer).color,
+        ink: getComputedStyle(document.body).color,
+        bubbleBottom: bubble.bottom,
+        catTop: p.top,
+        overlapsTop: p.bottom > b.top && p.left < b.right && p.right > b.left,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }
+    }, await page.locator('.download-source-toggle').elementHandle())
+    assert.equal(mirrorGeometry.pointerEvents, 'none', '探头猫不应挡住镜像按钮点击')
+    assert.equal(mirrorGeometry.color, 'rgb(28, 30, 29)', '探头猫线条使用黑色墨线')
+    assert.ok(mirrorGeometry.bubbleBottom <= mirrorGeometry.catTop, '对白气泡不能挡住探头猫头部')
+    assert.equal(await mirrorPointer.evaluate(element => getComputedStyle(element).getPropertyValue('--spot').trim()), '#1c1e1d', '探头猫不应使用主题色')
+    assert.equal(await mirrorGuide.locator('.mirror-guide-copy').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)', '对白气泡使用白底')
+    assert.equal(await mirrorGuide.locator('.mirror-guide-copy').evaluate(element => getComputedStyle(element).borderTopColor), 'rgb(28, 30, 29)', '对白气泡使用黑线')
+    assert.equal(mirrorGeometry.overlapsTop, true, '探头猫应趴在镜像按钮上沿')
+    assert.ok(mirrorGeometry.overflow <= 1, '镜像提示不应造成横向溢出')
     const architecture = page.getByRole('combobox', { name: /安装包架构/ })
     assert.equal(await architecture.innerText(), 'ARM64')
-    assert.doesNotMatch(await page.locator('.release-assets').innerText(), /安装包架构|推荐/)
+    await checkAndroidRow(page)
+    await checkPackageName(page)
+    assert.doesNotMatch(await page.locator('.release-downloads').innerText(), /安装包架构|推荐/)
     assert.equal(await page.locator('.release-assets a').count(), 1, '只显示当前架构的下载链接')
     const originalDownload = await page.locator('.download-cta').getAttribute('href')
     assert.match(originalDownload, /^https:\/\/github\.com\/caolib\/kira\/releases\/download\/.*-arm64-v8a\.apk$/)
     await page.getByRole('button', { name: '使用镜像', exact: true }).click()
+    await checkAndroidRow(page)
+    await checkPackageName(page)
     assert.equal(await page.locator('.download-cta').getAttribute('href'), site.downloadMirrorPrefix + originalDownload)
     assert.match(await page.locator('.download-cta').innerText(), /镜像下载/)
     assert.match(await page.locator('.download-cta').innerText(), /gh-proxy\.org/)
@@ -110,9 +194,15 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
     assert.equal(await page.locator('.download-cta').getAttribute('href'), originalDownload)
     await architecture.click()
     await page.getByRole('option', { name: /ARMv7/ }).click()
+    await checkPackageName(page)
     assert.match(await page.locator('.download-cta').getAttribute('href'), /-armeabi-v7a\.apk$/)
     await architecture.press('End')
+    // 键盘展开菜单后，停在上次点击位置的指针不应抢走高亮。
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    const lastOption = page.getByRole('option').last()
+    assert.equal(await architecture.getAttribute('aria-activedescendant'), await lastOption.getAttribute('id'))
     await architecture.press('Enter')
+    await checkPackageName(page)
     assert.match(await page.locator('.download-cta').getAttribute('href'), /-x86_64\.apk$/)
     await architecture.press('ArrowDown')
     await architecture.press('Escape')
@@ -120,7 +210,16 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
     await page.locator('input[value="windows"]').check()
     assert.match(await page.locator('.platform-description').innerText(), /大一点的屏幕/)
     assert.equal(await architecture.count(), 0)
+    await checkPackageName(page)
     assert.match(await page.locator('.download-cta').getAttribute('href'), /-windows-x64-setup\.exe$/)
+    await page.locator('input[value="ios"]').check()
+    assert.equal(await page.locator('.download-cta').getAttribute('href'), site.iosReleasesUrl, '无 IPA 时链接到 iOS 发布页')
+    assert.equal(await mirrorGuide.count(), 0)
+    await page.locator('input[value="linux"]').check()
+    assert.equal(await page.locator('.download-cta').count(), 0, '无安装包时应清除上一平台的下载链接')
+    await page.locator('input[value="macos"]').check()
+    assert.match(await page.locator('.download-cta').getAttribute('href'), /-macos-universal\.dmg$/)
+    await checkPackageName(page)
     await page.locator('.faq-list summary').first().click()
     assert.equal(await page.locator('.faq-list details[open]').count(), 1)
 
@@ -180,7 +279,10 @@ export async function checkBrowserSmoke(browser, base, { quick = false } = {}) {
   await checkOverflow(page, 'AI 指南')
   const images = await page.locator('.prose-docs img').evaluateAll(images => images.map(image => image.src))
   for (const src of images) assert.equal((await context.request.get(src)).status(), 200, src)
-  await gotoReady(page, base)
+  await mockReleaseManifest(page)
+  await gotoReady(page, `${base}/#download`)
+  await page.locator('.architecture-trigger').waitFor()
+  await checkChapterPosition(page, 'download')
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
   await checkOverflow(page, '200% 字体')
   await captureScreenshot(page, { path: 'artifacts/home-text-200.png', fullPage: true })
